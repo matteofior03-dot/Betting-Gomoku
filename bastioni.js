@@ -12,7 +12,7 @@ function initialBoard() {
     const edge = seat ? WIDTH - 1 : 0;
     const inner = seat ? WIDTH - 2 : 1;
     board[HOMES[seat]] = { seat, major: true };
-    for (const cell of [WIDTH + inner, 2 * WIDTH + inner, 3 * WIDTH + edge]) {
+    for (const cell of [WIDTH + edge, 2 * WIDTH + inner, 3 * WIDTH + edge]) {
       board[cell] = { seat, major: false };
     }
   }

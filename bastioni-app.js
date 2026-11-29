@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const API = '/api/bastioni/rooms';
 const PAGE = '/giochi/bastioni';
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
+const SIDES = ['Ambra', 'Giada'];
 const board = $('board');
 const cells = [];
 let session, state;
@@ -146,12 +147,14 @@ function paintBoard() {
     button.classList.toggle('selectable', source);
     button.classList.toggle('selected', selected === cell);
     button.classList.toggle('destination', destination);
+    button.classList.toggle('has-piece', Boolean(piece));
     const enabled = source || destination;
     button.tabIndex = enabled ? 0 : -1;
     button.setAttribute('aria-disabled', String(!enabled));
-    const side = piece?.seat === 0 ? 'Ambra' : 'Giada';
+    const side = SIDES[piece?.seat];
     const occupying = piece ? `${piece.major ? 'comandante' : 'guardia'} ${side}` : 'libera';
-    button.setAttribute('aria-label', `${coordinate(cell)}, ${occupying}${home >= 0 ? ', base' : ''}${destination ? ', destinazione' : ''}`);
+    const base = home >= 0 ? `, base ${SIDES[home]}` : '';
+    button.setAttribute('aria-label', `${coordinate(cell)}, ${occupying}${base}${destination ? ', destinazione' : ''}`);
     const mark = button.firstElementChild;
     mark.hidden = !piece;
     mark.className = piece ? `piece ${piece.major ? 'major' : ''} ${piece.seat === 0 ? 'sun' : 'moon'}` : '';
@@ -284,7 +287,8 @@ for (let index = 0; index < WIDTH * HEIGHT; index++) {
   cell.type = 'button';
   cell.className = 'cell';
   cell.classList.toggle('alt', (Math.floor(index / WIDTH) + index % WIDTH) % 2 === 1);
-  cell.classList.toggle('home', HOMES.includes(index));
+  const home = HOMES.indexOf(index);
+  if (home >= 0) cell.classList.add('home', home === 0 ? 'home-amber' : 'home-jade');
   cell.append(document.createElement('span'));
   cell.addEventListener('click', () => {
     if (!state || busy || offline) return;
