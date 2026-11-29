@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { newMatch, play, view } from './game.js';
+import * as controluce from './game.js';
+import * as bastioni from './bastioni.js';
+
+const roomRoutes = new Map([
+  ['/api/rooms', controluce],
+  ['/api/bastioni/rooms', bastioni]
+]);
 
 const rooms = new Map();
 const ROOM_LIMIT = 500;
@@ -9,7 +15,13 @@ const ROOM_TTL = 6 * 60 * 60 * 1000;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const roomCode = /^[A-HJ-NP-Z2-9]{6}$/;
 const assets = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/', ['sala.html', 'text/html; charset=utf-8']],
+  ['/sala.css', ['sala.css', 'text/css; charset=utf-8']],
+  ['/giochi/controluce', ['index.html', 'text/html; charset=utf-8']],
+  ['/giochi/bastioni', ['giochi/bastioni/index.html', 'text/html; charset=utf-8']],
+  ['/giochi/bastioni/stile.css', ['giochi/bastioni/stile.css', 'text/css; charset=utf-8']],
+  ['/giochi/bastioni/app.js', ['giochi/bastioni/app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/bastioni/cartes.js', ['giochi/bastioni/cartes.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./public/${file}`, import.meta.url)) }]));
@@ -60,7 +72,7 @@ function addPlayer(room, body, res) {
   const token = randomBytes(32).toString('hex');
   room.players.push({ name: name || `Giocatore ${seat + 1}`, token });
   room.touched = Date.now();
-  json(res, 201, { token, state: view(room, seat) });
+  json(res, 201, { token, state: room.engine.view(room, seat) });
 }
 
 function findRoom(code) {
@@ -77,7 +89,12 @@ function expireRooms() {
 }
 
 async function handle(req, res) {
-  const path = (req.url ?? '/').split('?')[0];
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const path = url.pathname;
+  if (req.method === 'GET' && path === '/' && url.searchParams.has('stanza')) {
+    res.writeHead(302, { Location: '/giochi/controluce' + url.search });
+    return res.end();
+  }
   if (req.method === 'GET' && path === '/health') return json(res, 200, { ok: true });
 
   if (req.method === 'GET' && assets.has(path)) {
@@ -86,24 +103,29 @@ async function handle(req, res) {
     return res.end(asset.body);
   }
 
-  if (path === '/api/rooms' && req.method === 'POST') {
+  const parts = path.split('/');
+  const rootLength = parts[2] === 'bastioni' ? 4 : 3;
+  const engine = roomRoutes.get(parts.slice(0, rootLength).join('/'));
+  const [code, operation, extra] = parts.slice(rootLength);
+  if (!engine) return fail(res, 404, 'Pagina non trovata.');
+
+  if (code === undefined && req.method === 'POST') {
     const body = await readJson(req);
     expireRooms();
     if (rooms.size >= ROOM_LIMIT) return fail(res, 503, 'Troppe stanze attive. Riprova più tardi.');
-    const room = { code: newCode(), players: [], match: newMatch(), touched: Date.now() };
+    const room = { code: newCode(), players: [], engine, match: engine.newMatch(), touched: Date.now() };
     rooms.set(room.code, room);
     return addPlayer(room, body, res);
   }
 
-  const [, api, collection, code, operation, extra] = path.split('/');
-  if (api !== 'api' || collection !== 'rooms' || !roomCode.test(code ?? '') || extra !== undefined) {
+  if (!roomCode.test(code ?? '') || extra !== undefined) {
     return fail(res, 404, 'Pagina non trovata.');
   }
 
   if (operation === 'join' && req.method === 'POST') {
     const body = await readJson(req);
     const room = findRoom(code);
-    if (!room) return fail(res, 404, 'Stanza inesistente o scaduta.');
+    if (!room || room.engine !== engine) return fail(res, 404, 'Stanza inesistente o scaduta.');
     if (room.players.length >= 2) return fail(res, 409, 'La stanza è già al completo.');
     return addPlayer(room, body, res);
   }
@@ -114,17 +136,17 @@ async function handle(req, res) {
 
   const body = isAction ? await readJson(req) : null;
   const room = findRoom(code);
-  if (!room) return fail(res, 404, 'Stanza inesistente o scaduta.');
+  if (!room || room.engine !== engine) return fail(res, 404, 'Stanza inesistente o scaduta.');
   const authorization = req.headers.authorization;
   const seat = room.players.findIndex(player => authorization === `Bearer ${player.token}`);
   if (seat < 0) return fail(res, 401, 'Sessione non valida.');
 
   room.touched = Date.now();
   if (isAction) {
-    const error = play(room, seat, body);
+    const error = engine.play(room, seat, body);
     if (error) return fail(res, 409, error);
   }
-  return json(res, 200, view(room, seat));
+  return json(res, 200, engine.view(room, seat));
 }
 
 setInterval(expireRooms, 10 * 60 * 1000).unref();
@@ -137,5 +159,5 @@ createServer((req, res) => {
     if (!res.headersSent) fail(res, error.status || 500, error.status ? error.message : 'Errore del server.');
   });
 }).listen(Number(process.env.PORT || 3000), '0.0.0.0', () => {
-  console.log(`Controluce in ascolto sulla porta ${process.env.PORT || 3000}`);
+  console.log(`Sala Strategia in ascolto sulla porta ${process.env.PORT || 3000}`);
 });

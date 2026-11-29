@@ -1,6 +1,14 @@
-# Controluce
+# Sala Strategia
 
-Gioco originale per due persone. Il tabellone 11 × 11 è condiviso, mentre ogni giocatore apre la propria postazione e invia in privato tre puntate per round.
+Due giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
+
+| Percorso | Gioco |
+| --- | --- |
+| `/` | Menu dei giochi |
+| `/giochi/controluce` | Aste segrete e cinque pedine in fila |
+| `/giochi/bastioni` | Duello con carte movimento ordinate in segreto |
+
+I vecchi inviti a Controluce con `/?stanza=CODICE` vengono reindirizzati alla nuova pagina con lo stesso codice.
 
 ## Avvio in locale
 
@@ -17,13 +25,13 @@ La partita si può riprendere ricaricando la scheda del giocatore. Per mantenere
 
 ## Pubblicazione su GitHub e Render
 
-1. Crea un repository su GitHub e carica il contenuto di questa cartella. `render.yaml` e `package.json` devono trovarsi alla radice del repository.
-2. Nel pannello di Render seleziona **New → Blueprint**, collega il repository e avvia il deploy. Il file `render.yaml` configura un Web Service Node sul piano gratuito con `npm ci`, `npm start` e controllo di salute su `/health`.
+1. Carica il contenuto di questa cartella nel repository GitHub. Puoi usare `Betting-Gomoku` se lo hai già collegato. `render.yaml` e `package.json` devono trovarsi alla radice del repository.
+2. Se hai già un servizio Render collegato, usa quello. Per una nuova installazione, puoi creare un Blueprint e collegare il repository. Il file `render.yaml` configura un Web Service Node sul piano gratuito con `npm ci`, `npm start` e controllo di salute su `/health`.
 3. Apri l’indirizzo `.onrender.com` assegnato da Render e crea una stanza. Per le partite usa tale indirizzo.
 
 Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria su una singola istanza. Un riavvio o un nuovo deploy cancella le partite attive. Le stanze inattive scadono dopo sei ore. Sul piano gratuito il servizio può entrare in sospensione e richiedere tempo per riattivarsi.
 
-## Regole
+## Regole di Controluce
 
 1. Il giocatore 1 inizia proponendo tre incroci liberi e consecutivi, in orizzontale, verticale o diagonale. Il ruolo di proponente si alterna a ogni round.
 2. Si parte con 10 fiches a testa. Dal secondo round ciascuno riceve 10 fiches più la metà di quelle che ha avanzato nel round precedente, arrotondata per difetto. Per esempio, con 5 fiches avanzate si riparte da 12. Ognuno punta da 1 a 10 fiches per ogni incrocio, entro il proprio budget.
@@ -31,12 +39,22 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 4. Dopo aver assegnato tutte e tre le posizioni, si controlla se qualcuno ha una linea di esattamente cinque pedine consecutive del proprio colore, in orizzontale, verticale o diagonale. Una fila di sei o più non conta. Se entrambi completano una linea valida nello stesso round oppure non resta alcun gruppo valido di tre caselle libere, è pareggio.
 5. Dopo la doppia conferma di reset il server svuota il tabellone, riparte dal giocatore 1 e scambia i colori nella stessa stanza.
 
+## Regole di Bastioni
+
+- La scacchiera ha 7 colonne e 5 righe. Ambra e Giada partono con un comandante, tre guardie e cinque carte ciascuno. Le carte direzionali sono specchiate per Giada.
+- L’apertura del primo round è sorteggiata, poi si alterna. Chi apre ordina tutte le cinque carte. L’altro ne sceglie e ordina quattro per il primo ciclo. Dopo che entrambi confermano, si vedono le due carte attive. Il resto dell’ordine rimane sul server.
+- Ogni carta permette di spostare un proprio pezzo su una delle destinazioni evidenziate. Un pezzo nemico sulla destinazione viene catturato. Se non ci sono mosse, la carta viene consumata e si passa il turno.
+- Dopo l’ultima carta del proprio ciclo il giocatore riordina tutte e cinque le carte. Il rivale vede la nuova prima carta prima di muovere. Dopo 90 secondi senza conferma interviene l’ordine standard.
+- Ci sono 90 secondi per la mossa. Se scadono, il rivale ha 30 secondi per scegliere una mossa legale con i pezzi di chi era di turno. Dopo la seconda scadenza il server esegue la prima mossa legale.
+- La cattura del comandante avversario o l’arrivo del proprio comandante alla sua base vince il round. Al limite di 100 turni vince chi ha più pezzi, a parità chi ha mosso per secondo. Vince la partita chi conquista per primo due round. Il reset richiede la conferma di entrambi.
+
 ## Aggiornare un servizio Render esistente
 
-Carica i file aggiornati mantenendo la stessa struttura e fai il commit sul branch collegato a Render. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia.zip`. Su GitHub, trascina i file estratti e la cartella `public` dentro **Add file → Upload files**. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `bastioni.js`, `server.js` e `package.json`. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 
 - `game.js` gestisce la proposta, le puntate, l’assegnazione delle posizioni, la vittoria e il reset.
+- `bastioni.js` gestisce carte segrete, mosse, timer e punteggio del secondo gioco.
 - `server.js` serve l’interfaccia, gestisce le stanze e assegna credenziali private per ciascuna postazione.
 - `public/` contiene l’interfaccia web, sincronizzata ogni secondo con il server.
