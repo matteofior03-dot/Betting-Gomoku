@@ -50,11 +50,11 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 
 ## Aggiornare un servizio Render esistente
 
-Estrai `sala-strategia.zip`. Su GitHub, trascina i file estratti e la cartella `public` dentro **Add file → Upload files**. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `bastioni.js`, `server.js` e `package.json`. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 17 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 
 - `game.js` gestisce la proposta, le puntate, l’assegnazione delle posizioni, la vittoria e il reset.
 - `bastioni.js` gestisce carte segrete, mosse, timer e punteggio del secondo gioco.
 - `server.js` serve l’interfaccia, gestisce le stanze e assegna credenziali private per ciascuna postazione.
-- `public/` contiene l’interfaccia web, sincronizzata ogni secondo con il server.
+- I file HTML, CSS e JavaScript alla radice contengono l’interfaccia web, sincronizzata ogni secondo con il server.

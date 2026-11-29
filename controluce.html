@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f2eb">
+  <meta name="description" content="Duello online per due giocatori. Proponi tre caselle, puntaci in segreto e allinea cinque pietre.">
+  <title>Controluce — Duello online</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="wrap topbar">
+    <a class="wordmark" href="/" aria-label="Controluce, pagina iniziale"><span class="mark" aria-hidden="true"></span> CONTROLUCE</a>
+    <div class="top-actions">
+      <a class="quiet" href="/">Tutti i giochi</a>
+      <button id="copy" class="quiet" type="button" hidden>Copia invito</button>
+      <button id="rules" class="quiet" type="button">Come si gioca</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow" id="eyebrow">STRATEGIA PER DUE</p>
+        <h1 id="headline">La partita si gioca<br>su due fronti.</h1>
+      </div>
+      <p id="description">Proponi tre caselle, punta in segreto<br>e allinea esattamente cinque pietre.</p>
+    </div>
+
+    <div class="layout">
+      <section class="table" aria-labelledby="board-title">
+        <div class="section-heading">
+          <h2 id="board-title">Tabellone</h2>
+          <span id="round">11 × 11</span>
+        </div>
+        <div class="board-frame">
+          <div id="board" class="board" role="group" aria-label="Incroci del tabellone"></div>
+        </div>
+        <div class="board-caption"><span id="board-status" role="status">Esattamente cinque pietre in linea per vincere.</span></div>
+      </section>
+
+      <aside>
+        <section class="panel" id="lobby">
+          <h2>Gioca con un amico</h2>
+          <p>Crea una stanza e condividi il link. Se hai già un codice, puoi entrare qui.</p>
+          <form id="lobby-form">
+            <label for="nickname">Il tuo nome</label>
+            <input id="nickname" maxlength="24" placeholder="Es. Matteo" autocomplete="nickname">
+            <button id="create" class="primary" type="button">Crea stanza <span class="arrow" aria-hidden="true"></span></button>
+            <div class="join">
+              <label for="code">Codice stanza</label>
+              <div class="join-row">
+                <input id="code" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                <button class="secondary" type="submit">Entra</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <div id="game-panel" hidden>
+          <section class="panel scores" aria-label="Giocatori">
+            <div class="player">
+              <span id="own-stone" class="stone" aria-hidden="true"></span>
+              <div><strong id="own-name"></strong><small id="own-status">Tu</small></div>
+              <div class="total"><strong id="own-chips"></strong><small>pedine</small></div>
+            </div>
+            <div class="player">
+              <span id="other-stone" class="stone" aria-hidden="true"></span>
+              <div><strong id="other-name"></strong><small id="other-status"></small></div>
+              <div class="total"><strong id="other-chips"></strong><small>pedine</small></div>
+            </div>
+          </section>
+          <section class="panel action">
+            <h2 id="action-title"></h2>
+            <p id="action-description"></p>
+            <button id="submit-proposal" class="primary" type="button" hidden>Conferma le tre caselle</button>
+            <div id="bid-controls" hidden>
+              <p id="budget" class="budget"></p>
+              <div id="bid-values" class="bid-values">
+                <div><label for="bid-1" id="bid-label-1"></label><input id="bid-1" type="number" inputmode="numeric" min="1" max="10" step="1" value="1"></div>
+                <div><label for="bid-2" id="bid-label-2"></label><input id="bid-2" type="number" inputmode="numeric" min="1" max="10" step="1" value="1"></div>
+                <div><label for="bid-3" id="bid-label-3"></label><input id="bid-3" type="number" inputmode="numeric" min="1" max="10" step="1" value="1"></div>
+              </div>
+              <button id="submit-bid" class="primary" type="button">Conferma puntate</button>
+            </div>
+            <button id="invite" class="primary" type="button" hidden>Copia link d’invito</button>
+          </section>
+          <div class="reset-wrap">
+            <button id="reset" class="quiet" type="button">Ricomincia partita</button>
+            <p id="reset-status" role="status"></p>
+          </div>
+        </div>
+        <p id="notice" class="notice" role="status"></p>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="rules-dialog" aria-labelledby="rules-title">
+    <div class="dialog-heading">
+      <h2 id="rules-title">Come si gioca</h2>
+      <form method="dialog"><button class="quiet" value="close" aria-label="Chiudi le regole">×</button></form>
+    </div>
+    <ol>
+      <li>Il giocatore 1 propone tre incroci liberi e consecutivi, in orizzontale, verticale o diagonale. A ogni round si alterna chi propone.</li>
+      <li>Si parte con 10 fiches a testa. Nei round successivi si ricevono 10 fiches più la metà di quelle avanzate nel round precedente, arrotondata per difetto. Si punta in segreto da 1 a 10 fiches per incrocio, entro il proprio budget.</li>
+      <li>Ogni incrocio prende il colore di chi ha puntato di più. A parità lo conquista chi non ha proposto le caselle. Sul tabellone si vedono le pedine assegnate.</li>
+      <li>Vince chi alla fine del round ha una linea di esattamente cinque pedine consecutive del proprio colore. Le linee di sei o più pedine non valgono.</li>
+    </ol>
+    <p>È pareggio se entrambi formano una linea valida nello stesso round o se non restano tre incroci liberi consecutivi. Per ricominciare, entrambi devono confermare.</p>
+  </dialog>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { CARDS, HEIGHT, HOMES, WIDTH, cardOffsets } from './public/giochi/bastioni/cartes.js';
+import { CARDS, HEIGHT, HOMES, WIDTH, cardOffsets } from './bastioni-carte.js';
 
 const MOVE_TIME = 90_000;
 const TAKEOVER_TIME = 30_000;

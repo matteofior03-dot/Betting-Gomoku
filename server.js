@@ -17,14 +17,14 @@ const roomCode = /^[A-HJ-NP-Z2-9]{6}$/;
 const assets = new Map([
   ['/', ['sala.html', 'text/html; charset=utf-8']],
   ['/sala.css', ['sala.css', 'text/css; charset=utf-8']],
-  ['/giochi/controluce', ['index.html', 'text/html; charset=utf-8']],
-  ['/giochi/bastioni', ['giochi/bastioni/index.html', 'text/html; charset=utf-8']],
-  ['/giochi/bastioni/stile.css', ['giochi/bastioni/stile.css', 'text/css; charset=utf-8']],
-  ['/giochi/bastioni/app.js', ['giochi/bastioni/app.js', 'application/javascript; charset=utf-8']],
-  ['/giochi/bastioni/cartes.js', ['giochi/bastioni/cartes.js', 'application/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
-  ['/app.js', ['app.js', 'application/javascript; charset=utf-8']]
-].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./public/${file}`, import.meta.url)) }]));
+  ['/giochi/controluce', ['controluce.html', 'text/html; charset=utf-8']],
+  ['/giochi/bastioni', ['bastioni.html', 'text/html; charset=utf-8']],
+  ['/giochi/bastioni/stile.css', ['bastioni.css', 'text/css; charset=utf-8']],
+  ['/giochi/bastioni/app.js', ['bastioni-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/bastioni/cartes.js', ['bastioni-carte.js', 'application/javascript; charset=utf-8']],
+  ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
+  ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
+].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
