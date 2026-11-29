@@ -2,7 +2,6 @@ const $ = id => document.getElementById(id);
 const API = '/api/intrecci/rooms';
 const PAGE = '/giochi/intrecci';
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
-const SIDES = ['Ambra', 'Giada'];
 const board = $('board');
 const cells = [];
 let session, state;
@@ -247,13 +246,15 @@ function paintPalette() {
     const button = document.createElement('button');
     button.type = 'button';
     const label = document.createElement('small');
-    const inDraft = build.some(tile => tile.letter === letter);
-    const remaining = 2 - available[letter] - Number(inDraft);
-    label.textContent = remaining;
+    const inDraft = build.filter(tile => tile.letter === letter).length;
+    const stock = state.stock[letter] - inDraft;
+    const remaining = Math.min(stock, 2 - available[letter] - inDraft);
+    label.textContent = stock === remaining ? stock : `${remaining}/${stock}`;
     button.append(dot(letter), label);
-    button.setAttribute('aria-label', `${letter}, ${remaining} rimaste`);
+    button.setAttribute('aria-label', `${letter}, ${remaining} giocabili, ${stock} in scorta`);
+    button.title = `${remaining} giocabili, ${stock} in scorta`;
     button.setAttribute('aria-pressed', String(letter === selected));
-    button.disabled = !canAct('place') || !remaining || inDraft;
+    button.disabled = !canAct('place') || remaining === 0 || build.length >= (state.opening ? 1 : 2);
     button.addEventListener('click', () => {
       selected = letter;
       paintPalette();
@@ -270,8 +271,11 @@ function stepCell(cell) {
     if (existing >= 0) {
       build.splice(existing, 1);
     } else if (selected && !state.board[cell] && build.length < (state.opening ? 1 : 2)) {
+      const alreadyDrafted = build.filter(tile => tile.letter === selected).length;
+      const remaining = Math.min(state.stock[selected], 2 - counts()[selected]) - alreadyDrafted;
+      if (remaining <= 0) return;
       build.push({ cell, letter: selected });
-      selected = null;
+      if (remaining === 1 || build.length === (state.opening ? 1 : 2)) selected = null;
     }
     paint();
     return;
@@ -281,7 +285,8 @@ function stepCell(cell) {
   const letter = state.board[cell];
   if (paths.some(path => path.cells.includes(cell))) return;
   if (!trail) {
-    if (letter && !paths.some(path => path.letter === letter)) trail = { letter, cells: [cell] };
+    if (!letter || paths.some(path => path.letter === letter)) return;
+    trail = { letter, cells: [cell] };
   } else {
     const last = trail.cells.at(-1);
     if (trail.cells.at(-2) === cell) {
@@ -293,6 +298,8 @@ function stepCell(cell) {
       }
       trail.cells.push(cell);
       if (letter) finishTrail();
+    } else {
+      return;
     }
   }
   say('');
@@ -366,7 +373,7 @@ function paint() {
   } else if (phase === 'place') {
     title = turn === seat ? 'Piazza le calamite' : `Tocca a ${players[turn]}`;
     detail = turn === seat ? (opening ? 'Scegli una lettera e piazzala su una casella libera.' :
-      `Scegli due lettere diverse da piazzare. ${build.length}/2 pronte.`) : 'Il rivale sta preparando il suo turno.';
+      `Piazza due calamite, anche della stessa lettera. ${build.length}/2 pronte.`) : 'Il rivale sta preparando il suo turno.';
   } else if (phase === 'proof') {
     title = 'Dimostrazione';
     detail = turn === seat ? 'Parti da una calamita e tocca o trascina sulle caselle adiacenti. Per una lettera sola, termina con «Metti la gemella qui».' :
@@ -394,25 +401,46 @@ function paintClock() {
 }
 
 let drawingPointer = null;
-let lastPointerCell = null;
 board.addEventListener('pointerdown', event => {
   const cell = event.target.closest('[data-cell]');
-  if (!cell || !canAct('proof') || event.button !== 0) return;
+  if (!cell || !canAct('proof') || event.button !== 0 || drawingPointer !== null) return;
   drawingPointer = event.pointerId;
   board.setPointerCapture(event.pointerId);
-  lastPointerCell = Number(cell.dataset.cell);
-  stepCell(lastPointerCell);
+  stepCell(Number(cell.dataset.cell));
 });
-board.addEventListener('pointermove', event => {
+function drawToPointer(event) {
   if (event.pointerId !== drawingPointer) return;
   const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-cell]');
   if (!cell || !trail) return;
   const index = Number(cell.dataset.cell);
-  if (index === lastPointerCell) return;
-  lastPointerCell = index;
-  stepCell(index);
+  const last = trail.cells.at(-1);
+  if (index === last) return;
+  const offset = directionAlongLine(last, index);
+  if (!offset) return;
+  for (let next = last + offset; trail; next += offset) {
+    stepCell(next);
+    if (next === index || trail?.cells.at(-1) !== next) break;
+  }
+}
+
+function directionAlongLine(from, to) {
+  if (Math.floor(from / width) === Math.floor(to / width)) return Math.sign(to - from);
+  if (from % width === to % width) return Math.sign(to - from) * width;
+  return 0;
+}
+
+board.addEventListener('pointermove', drawToPointer);
+board.addEventListener('pointerup', event => {
+  if (event.pointerId !== drawingPointer) return;
+  drawToPointer(event);
+  drawingPointer = null;
 });
-board.addEventListener('lostpointercapture', () => { drawingPointer = null; });
+board.addEventListener('pointercancel', event => {
+  if (event.pointerId === drawingPointer) drawingPointer = null;
+});
+board.addEventListener('lostpointercapture', event => {
+  if (event.pointerId === drawingPointer) drawingPointer = null;
+});
 board.addEventListener('click', event => {
   const cell = event.target.closest('[data-cell]');
   if (cell && (event.detail === 0 || !canAct('proof'))) stepCell(Number(cell.dataset.cell));

@@ -80,7 +80,7 @@ function roundFor(number, starter, used) {
   return {
     ...grid, number, turn: starter, opening: true, last: null, moves: 0,
     phase: 'place', deadline: null,
-    proof: [], winner: null, reason: null
+    proof: [], stock: Object.fromEntries([...LETTERS].map(letter => [letter, 2])), winner: null, reason: null
   };
 }
 
@@ -172,25 +172,27 @@ function place(round, tiles, now) {
   if (!Array.isArray(tiles) || tiles.length !== count) return `Piazza ${count} pedine.`;
   const counts = countsFor(round.board);
   const cells = new Set();
-  const letters = new Set();
+  const stock = { ...round.stock };
   for (const tile of tiles) {
     if (!tile || !cellValid(round, tile.cell) || round.board[tile.cell] !== null || cells.has(tile.cell)) {
       return 'Scegli caselle libere e distinte.';
     }
     if (typeof tile.letter !== 'string' || tile.letter.length !== 1 ||
-        !LETTERS.includes(tile.letter) || counts[tile.letter] >= 2 || letters.has(tile.letter)) {
-      return 'Usa lettere diverse tra quelle ancora disponibili.';
+        !LETTERS.includes(tile.letter) || counts[tile.letter] >= 2 || stock[tile.letter] === 0) {
+      return 'Puoi avere al massimo due pedine della stessa lettera sulla griglia.';
     }
     cells.add(tile.cell);
-    letters.add(tile.letter);
+    counts[tile.letter]++;
+    stock[tile.letter]--;
   }
   for (const {cell, letter} of tiles) round.board[cell] = letter;
+  round.stock = stock;
   round.last = round.turn;
   round.turn = 1 - round.turn;
   round.opening = false;
   round.moves++;
   round.deadline = now + TURN_MS;
-  const remaining = Object.values(countsFor(round.board)).filter(total => total < 2).length;
+  const remaining = [...LETTERS].reduce((total, letter) => total + Math.min(stock[letter], 2 - counts[letter]), 0);
   const empty = round.board.filter(cell => cell === null).length - round.blocked.length;
   if (remaining < 2 || empty < 2) startProof(round, now);
 }
