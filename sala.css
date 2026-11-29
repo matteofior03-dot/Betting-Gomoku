@@ -24,3 +24,9 @@ h2 { font-size: 2rem; }
 .cards i:last-child { transform: rotate(17deg); }
 .cards i:nth-child(2) { display: grid; place-items: center; font-style: normal; color: #302846; background: #e8d5ff; transform: none; z-index: 1; }
 @media (max-width: 540px) { .catalog { grid-template-columns: 1fr; } .art { min-height: 110px; } }
+
+@media (min-width: 760px) { .catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.threads { background:#164c55; gap:9px; }
+.threads i { width:16px; height:57px; border:4px solid #eea974; border-radius:12px; transform:rotate(37deg); }
+.threads i:nth-child(2) { border-color:#e2ce80; transform:rotate(37deg) translateY(8px); }
+.threads i:nth-child(3) { border-color:#a5dac8; transform:rotate(37deg) translateY(-5px); }

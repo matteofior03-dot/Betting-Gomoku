@@ -1,12 +1,13 @@
 # Sala Strategia
 
-Due giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
+Tre giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
 
 | Percorso | Gioco |
 | --- | --- |
 | `/` | Menu dei giochi |
 | `/giochi/controluce` | Aste segrete e cinque pedine in fila |
 | `/giochi/bastioni` | Duello con carte movimento ordinate in segreto |
+| `/giochi/intrecci` | Calamite colorate e dimostrazione dei percorsi |
 
 I vecchi inviti a Controluce con `/?stanza=CODICE` vengono reindirizzati alla nuova pagina con lo stesso codice.
 
@@ -48,9 +49,17 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 - Ci sono 90 secondi per la mossa. Se scadono, il rivale ha 30 secondi per scegliere una mossa legale con i pezzi di chi era di turno. Dopo la seconda scadenza il server esegue la prima mossa legale.
 - La cattura del comandante avversario o l’arrivo del proprio comandante alla sua base vince il round. Al limite di 100 turni vince chi ha più pezzi, a parità chi ha mosso per secondo. Vince la partita chi conquista per primo due round. Il reset richiede la conferma di entrambi.
 
+## Regole di Intrecci
+
+- La sagoma cambia a ogni round. Ci sono quadrati, rettangoli e griglie a L, a T, a gradini o con angoli rientranti, anche ruotate o specchiate. Alcuni tabelloni partono vuoti, altri con coppie o pedine singole già posizionate. I piazzamenti iniziali derivano da percorsi validi, che restano nascosti.
+- Ci sono dieci coppie da A a J. L’apertura è sorteggiata e richiede una sola pedina. Da quel momento si piazzano due pedine di lettere diverse per turno. Chi non conferma entro tre minuti perde il round.
+- Prima di piazzare puoi dichiarare l’impossibilità subito dopo un turno avversario. Il rivale ha cinque minuti per dimostrare tutti i collegamenti. Se finiscono i piazzamenti disponibili, la prova tocca a chi ha giocato per ultimo.
+- Ogni lettera presente deve avere un percorso comune ai suoi due estremi, con almeno quattro caselle intermedie per un totale di almeno sei. I passi sono orizzontali o verticali e restano dentro la sagoma. Nessuna casella può essere riutilizzata. Per una pedina singola, la casella finale del percorso diventa la seconda pedina.
+- Una prova valida assegna il punto a chi l’ha presentata. Se scade il tempo, il punto va al rivale. Chi perde sceglie chi apre il prossimo round. Vince chi raggiunge tre punti in un massimo di cinque round.
+
 ## Aggiornare un servizio Render esistente
 
-Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 17 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 21 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 

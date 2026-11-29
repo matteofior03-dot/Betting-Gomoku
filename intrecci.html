@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intrecci · Sala Strategia</title>
+  <link rel="stylesheet" href="/giochi/intrecci/stile.css">
+  <script type="module" src="/giochi/intrecci/app.js"></script>
+</head>
+<body>
+  <header class="top wrap"><a href="/">← Tutti i giochi</a><button id="rules" class="subtle" type="button">Regole</button></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><p id="room-label">SFIDA DI PERCORSI</p><h1>Intrecci</h1></div>
+      <button id="invite" type="button" hidden>Copia invito</button>
+    </div>
+    <div class="layout">
+      <section class="board-panel" aria-label="Tabellone">
+        <div class="board-head"><strong id="round">Tabellone</strong><span id="clock" hidden></span></div>
+        <div id="board" role="group" aria-label="Caselle"></div>
+      </section>
+      <aside>
+        <section id="lobby" class="panel">
+          <h2>Gioca con un amico</h2>
+          <p>Crea una stanza oppure entra con il codice che hai ricevuto.</p>
+          <form id="join">
+            <label for="name">Il tuo nome</label><input id="name" maxlength="24" placeholder="Es. Matteo" autocomplete="nickname">
+            <button class="primary" id="create" type="button">Crea stanza</button>
+            <label for="code">Codice stanza</label>
+            <div class="row"><input id="code" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off"><button>Entra</button></div>
+          </form>
+        </section>
+        <div id="game" hidden>
+          <section class="panel scores" aria-label="Punteggio"><div><small>TU</small><strong id="you"></strong></div><div><small>RIVALE</small><strong id="rival"></strong></div></section>
+          <section class="panel">
+            <h2 id="status" role="status"></h2>
+            <p id="detail"></p>
+            <div id="placement" hidden>
+              <div id="palette" class="palette" aria-label="Calamite rimaste"></div>
+              <div class="row actions"><button class="primary" id="place" type="button">Conferma pedine</button><button id="clear-tiles" type="button">Annulla</button></div>
+              <button class="challenge" id="challenge" type="button" hidden>Dichiara impossibilità</button>
+            </div>
+            <div id="drawing" hidden>
+              <p id="proof-progress"></p>
+              <div class="row actions">
+                <button id="undo" type="button">Indietro</button>
+                <button id="erase" type="button">Cancella tracciati</button>
+                <button id="twin" type="button">Metti la gemella qui</button>
+              </div>
+              <button class="primary" id="proof" type="button">Invia dimostrazione</button>
+            </div>
+            <div id="chooser" class="row actions" hidden><button id="first-me" type="button">Inizio io</button><button id="first-rival" type="button">Inizia il rivale</button></div>
+          </section>
+          <div class="row actions"><button class="subtle" id="reset" type="button">Ricomincia partita</button><small id="reset-status"></small></div>
+        </div>
+        <p id="notice" role="status"></p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="dialog" aria-labelledby="rules-title">
+    <form method="dialog"><button aria-label="Chiudi le regole">×</button></form>
+    <h2 id="rules-title">Come si gioca</h2>
+    <ol>
+      <li>Ci sono dieci coppie di calamite da A a J. La sagoma cambia ogni round, fra griglie intere e sagomate. A volte ci sono calamite già piazzate.</li>
+      <li>Il primo giocatore è sorteggiato. Apre piazzando una calamita. Poi ciascuno piazza due lettere diverse entro tre minuti. Chi esaurisce il tempo perde il round.</li>
+      <li>All’inizio del tuo turno puoi dichiarare l’impossibilità. L’avversario ha cinque minuti per dimostrare che tutte le lettere presenti ammettono un collegamento.</li>
+      <li>Ogni percorso conta almeno sei caselle: le due delle calamite e almeno quattro intermedie. I passi sono orizzontali o verticali e restano dentro la sagoma. I percorsi non possono condividere caselle né passare su altre calamite. Se una lettera è sola, scegli dove mettere la sua gemella alla fine del percorso.</li>
+      <li>Se la prova riesce vince chi la presenta. Altrimenti vince chi ha contestato. Se finiscono i piazzamenti, l’ultimo a giocare presenta una prova finale.</li>
+      <li>Chi perde sceglie chi inizia il round successivo. Vince la partita chi arriva a tre punti.</li>
+    </ol>
+  </dialog>
+</body>
+</html>

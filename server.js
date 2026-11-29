@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import * as controluce from './game.js';
 import * as bastioni from './bastioni.js';
+import * as intrecci from './intrecci.js';
 
 const roomRoutes = new Map([
   ['/api/rooms', controluce],
-  ['/api/bastioni/rooms', bastioni]
+  ['/api/bastioni/rooms', bastioni],
+  ['/api/intrecci/rooms', intrecci]
 ]);
 
 const rooms = new Map();
@@ -22,6 +24,9 @@ const assets = new Map([
   ['/giochi/bastioni/stile.css', ['bastioni.css', 'text/css; charset=utf-8']],
   ['/giochi/bastioni/app.js', ['bastioni-app.js', 'application/javascript; charset=utf-8']],
   ['/giochi/bastioni/cartes.js', ['bastioni-carte.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/intrecci', ['intrecci.html', 'text/html; charset=utf-8']],
+  ['/giochi/intrecci/stile.css', ['intrecci.css', 'text/css; charset=utf-8']],
+  ['/giochi/intrecci/app.js', ['intrecci-app.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
   ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
@@ -104,7 +109,7 @@ async function handle(req, res) {
   }
 
   const parts = path.split('/');
-  const rootLength = parts[2] === 'bastioni' ? 4 : 3;
+  const rootLength = parts[3] === 'rooms' ? 4 : 3;
   const engine = roomRoutes.get(parts.slice(0, rootLength).join('/'));
   const [code, operation, extra] = parts.slice(rootLength);
   if (!engine) return fail(res, 404, 'Pagina non trovata.');
