@@ -1,4 +1,7 @@
-import { TABLE, bounds, contains, inspectFigure, snapPosition, translate } from './geometria.js';
+import {
+  TABLE, bounds, centeredPosition, contains, inspectFigure, normalizeAngle,
+  rotatePiece, snapPose, translate, validAngles
+} from './geometria.js';
 
 const $ = id => document.getElementById(id);
 const PAGE = '/giochi/puzzle';
@@ -20,6 +23,7 @@ let snapshot;
 let active = 0;
 let workspaces = [];
 let drag;
+let wheel;
 let pending = false;
 let polling = false;
 let requestVersion = 0;
@@ -78,8 +82,9 @@ function apply(next) {
     workspaces = state.puzzles.map(({ pieces }, index) => ({
       positions: pieces.map((_, part) => {
         const position = saved?.layouts?.[index]?.[part];
-        return Array.isArray(position) && position.length === 2 && position.every(Number.isInteger) ? position : null;
+        return Array.isArray(position) && position.length === 2 && position.every(Number.isFinite) ? position : null;
       }),
+      angles: validAngles(saved?.angles?.[index], pieces.length) ? saved.angles[index] : pieces.map(() => 0),
       history: [], selected: null
     }));
     message('feedback');
@@ -92,13 +97,17 @@ function apply(next) {
   }
   if (locked()) {
     drag = undefined;
+    clearTimeout(wheel?.timer);
+    wheel = undefined;
     canvas.classList.remove('dragging');
   }
   paint();
 }
 
 function persist() {
-  storage(storageKey(), JSON.stringify({ active, layouts: workspaces.map(work => work.positions) }));
+  storage(storageKey(), JSON.stringify({
+    active, layouts: workspaces.map(work => work.positions), angles: workspaces.map(work => work.angles)
+  }));
 }
 
 async function sync() {
@@ -184,6 +193,8 @@ function list(id, renderRight) {
 
 function setColor(index) {
   if (drag || pending || active === index) return;
+  flushWheel();
+  if (pending) return;
   active = index;
   axisUntil = 0;
   message('feedback');
@@ -237,6 +248,7 @@ function updateControls() {
   if (!puzzle()) return;
   const work = workspace();
   const disabled = locked() || pending;
+  $('rotate-left').disabled = $('rotate-right').disabled = disabled || work.selected === null;
   $('clear').disabled = disabled || !work.positions.some(Boolean);
   $('undo').disabled = disabled || !work.history.length;
   $('verify').disabled = disabled || !work.positions.every(Boolean);
@@ -281,10 +293,22 @@ function trayPosition(piece, i) {
   return [Math.round(slot * (i + .5) - width / 2), TABLE.height + 29 + Math.floor((TABLE.trayHeight - 34 - height) / 2)];
 }
 
+function temporaryPose(i) {
+  if (drag?.index === i) return drag;
+  if (wheel?.index === i) return wheel;
+}
+
+function orientedPiece(i, angle = (state.solved[active]?.angles ?? workspace().angles)[i]) {
+  return rotatePiece(puzzle().pieces[i], angle);
+}
+
+function angleShown(i) {
+  return temporaryPose(i)?.angle ?? (state.solved[active]?.angles ?? workspace().angles)[i];
+}
+
 function displayed(i) {
-  const piece = puzzle().pieces[i];
-  if (drag?.index === i) return drag.position;
-  return (state.solved[active]?.positions ?? workspace().positions)[i] ?? trayPosition(piece, i);
+  return temporaryPose(i)?.position ??
+    (state.solved[active]?.positions ?? workspace().positions)[i] ?? trayPosition(orientedPiece(i, angleShown(i)), i);
 }
 
 function path(polygon) {
@@ -315,10 +339,10 @@ function draw() {
   context.fillStyle = '#354056';
   context.fillRect(0, TABLE.height, TABLE.width, 1);
   const { color, pieces } = puzzle();
-  const selected = drag?.index ?? workspace().selected;
+  const selected = drag?.index ?? wheel?.index ?? workspace().selected;
   const order = pieces.map((_, i) => i).sort((a, b) => Number(a === selected) - Number(b === selected));
   for (const i of order) {
-    path(translate(pieces[i], displayed(i)));
+    path(translate(orientedPiece(i, angleShown(i)), displayed(i)));
     context.save();
     context.fillStyle = palette[color][0];
     context.shadowColor = '#080a11bb';
@@ -333,7 +357,7 @@ function draw() {
   }
   const solved = state.solved[active];
   if (solved && performance.now() < axisUntil) {
-    const polygons = pieces.flatMap((piece, i) => translate(piece, solved.positions[i]));
+    const polygons = pieces.flatMap((_, i) => translate(orientedPiece(i), solved.positions[i]));
     const [, top, , bottom] = bounds(polygons);
     context.beginPath();
     context.moveTo(solved.axis, Math.max(0, top - 24));
@@ -353,51 +377,77 @@ function select(index) {
   draw();
 }
 
-function record(positions) {
+function record(positions, angles = workspace().angles) {
   const work = workspace();
-  if (JSON.stringify(positions) === JSON.stringify(work.positions)) return;
-  work.history.push(work.positions);
+  if (JSON.stringify([positions, angles]) === JSON.stringify([work.positions, work.angles])) return;
+  work.history.push({ positions: work.positions, angles: work.angles });
   if (work.history.length > 100) work.history.shift();
   work.positions = positions;
+  work.angles = angles;
   message('feedback');
   persist();
   updateControls();
   draw();
 }
 
-function commitMove(index, position, snap) {
+function clampPosition(shape, position) {
+  const [, , width, height] = bounds(shape);
+  return [Math.max(0, Math.min(TABLE.width - width, position[0])),
+    Math.max(0, Math.min(TABLE.height - height, position[1]))];
+}
+
+function commitMove(index, position, snap, angle = workspace().angles[index]) {
   const work = workspace();
   const piece = puzzle().pieces[index];
-  if (position) {
-    const [, , width, height] = bounds(piece);
-    position = [Math.max(0, Math.min(TABLE.width - width, Math.round(position[0]))),
-      Math.max(0, Math.min(TABLE.height - height, Math.round(position[1])))];
-    if (snap && $('magnet').checked) {
-      const neighbours = puzzle().pieces.flatMap((shape, i) =>
-        i === index || !work.positions[i] ? [] : [translate(shape, work.positions[i])]);
-      const radius = Math.max(3, Math.min(12, 7 * TABLE.width / canvas.clientWidth));
-      position = snapPosition(piece, position, neighbours, radius);
-    }
+  let shape = rotatePiece(piece, angle);
+  if (position && snap && $('magnet').checked) {
+    position = clampPosition(shape, position);
+    const neighbours = puzzle().pieces.flatMap((_, i) =>
+      i === index || !work.positions[i] ? [] : [translate(orientedPiece(i), work.positions[i])]);
+    const radius = Math.max(3, Math.min(12, 7 * TABLE.width / canvas.clientWidth));
+    ({ position, angle } = snapPose(piece, angle, position, neighbours, radius));
+    shape = rotatePiece(piece, angle);
   }
-  const positions = work.positions.map((existing, i) => i === index ? position : existing);
-  record(positions);
-  if (positions.every(Boolean) && !inspectFigure(puzzle().pieces, positions).error) verify();
+  const positions = work.positions.map((existing, i) =>
+    i === index ? position && clampPosition(shape, position) : existing);
+  const angles = work.angles.map((existing, i) => i === index ? angle : existing);
+  record(positions, angles);
+  if (positions.every(Boolean) && !inspectFigure(puzzle().pieces, positions, angles).error) verify();
 }
 
 function verify() {
-  if (locked() || pending) return;
-  const positions = workspace().positions;
-  const verdict = inspectFigure(puzzle().pieces, positions);
+  if (locked() || pending || drag) return;
+  if (wheel) {
+    flushWheel();
+    if (pending || locked()) return;
+  }
+  const { positions, angles } = workspace();
+  const verdict = inspectFigure(puzzle().pieces, positions, angles);
   if (verdict.error) return message('feedback', verdict.error, true);
-  send('solve', { index: active, positions });
+  send('solve', { index: active, positions, angles });
+}
+
+function rotateSelected(delta) {
+  if (locked() || pending || drag) return;
+  flushWheel();
+  if (pending) return;
+  const work = workspace();
+  const i = work.selected;
+  if (i === null) return;
+  const angle = normalizeAngle(work.angles[i] + delta);
+  const position = work.positions[i] &&
+    centeredPosition(orientedPiece(i), orientedPiece(i, angle), work.positions[i]);
+  commitMove(i, position, false, angle);
 }
 
 function keyboardMove(event, index) {
   if (locked() || pending || drag) return;
+  if (wheel) flushWheel();
+  if (pending) return;
   const direction = arrow[event.key];
   if ((event.key === 'Enter' || event.key === ' ') && !workspace().positions[index]) {
     event.preventDefault();
-    const [, , width, height] = bounds(puzzle().pieces[index]);
+    const [, , width, height] = bounds(orientedPiece(index));
     return commitMove(index, [(TABLE.width - width) / 2, (TABLE.height - height) / 2], false);
   }
   if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -406,7 +456,7 @@ function keyboardMove(event, index) {
   }
   if (!direction) return;
   event.preventDefault();
-  const [, , width, height] = bounds(puzzle().pieces[index]);
+  const [, , width, height] = bounds(orientedPiece(index));
   const origin = workspace().positions[index] ?? [(TABLE.width - width) / 2, (TABLE.height - height) / 2];
   commitMove(index, origin.map((value, i) => value + direction[i] * (event.shiftKey ? 10 : 1)), false);
 }
@@ -416,43 +466,139 @@ function point(event) {
   return [(event.clientX - box.left) * TABLE.width / box.width, (event.clientY - box.top) * boardHeight / box.height];
 }
 
-canvas.addEventListener('pointerdown', event => {
-  if (locked() || pending || drag || event.button !== 0) return;
-  const cursor = point(event);
+function pieceAt(cursor) {
   const indices = puzzle().pieces.map((_, i) => i);
   const selected = workspace().selected;
   if (selected !== null) indices.push(selected);
-  const index = indices.reverse().find(i => contains(translate(puzzle().pieces[i], displayed(i)), cursor));
+  return indices.reverse().find(i => contains(translate(orientedPiece(i, angleShown(i)), displayed(i)), cursor));
+}
+
+function repositionPose(pose, angle) {
+  const oldShape = orientedPiece(pose.index, pose.angle);
+  const shape = orientedPiece(pose.index, angle);
+  pose.position = centeredPosition(oldShape, shape, pose.position);
+  pose.angle = angle;
+}
+
+function headingBetween(points) {
+  const [[x, y], [u, v]] = [...points.values()];
+  return Math.hypot(u - x, v - y) < 8 ? null : Math.atan2(v - y, u - x) * 180 / Math.PI;
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (locked() || pending || event.button !== 0) return;
+  const cursor = point(event);
+  if (drag) {
+    if (drag.pointerType === 'touch' && event.pointerType === 'touch' && drag.points.size < 2) {
+      drag.points.set(event.pointerId, cursor);
+      drag.heading = headingBetween(drag.points);
+      canvas.setPointerCapture(event.pointerId);
+    }
+    return;
+  }
+  flushWheel();
+  if (pending || locked()) return;
+  const index = pieceAt(cursor);
   if (index === undefined) return;
   const position = displayed(index);
   drag = {
-    id: event.pointerId, index, position, offset: cursor.map((value, i) => value - position[i]),
-    start: [event.clientX, event.clientY]
+    index, position, angle: angleShown(index), pointerType: event.pointerType,
+    points: new Map([[event.pointerId, cursor]]), heading: null, moved: false, rotated: false,
+    offset: cursor.map((value, i) => value - position[i])
   };
   canvas.setPointerCapture(event.pointerId);
   select(index);
   canvas.classList.add('dragging');
 });
 
+function movePointer(id, cursor) {
+  const last = drag.points.get(id);
+  drag.points.set(id, cursor);
+  if (drag.points.size === 2) {
+    const heading = headingBetween(drag.points);
+    if (heading !== null && drag.heading !== null) {
+      const delta = normalizeAngle(heading - drag.heading + 180) - 180;
+      if (Math.abs(delta) > 1e-6) {
+        repositionPose(drag, normalizeAngle(drag.angle + delta));
+        drag.rotated = true;
+      }
+    }
+    drag.heading = heading;
+    drag.position = drag.position.map((value, i) => value + (cursor[i] - last[i]) / 2);
+  } else {
+    const target = cursor.map((value, i) => value - drag.offset[i]);
+    if (drag.moved || Math.hypot(target[0] - drag.position[0], target[1] - drag.position[1]) >= 2 * TABLE.width / canvas.clientWidth) {
+      drag.position = target;
+      drag.moved = true;
+    }
+  }
+}
+
 canvas.addEventListener('pointermove', event => {
-  if (drag?.id !== event.pointerId) return;
-  drag.position = point(event).map((value, i) => value - drag.offset[i]);
+  if (!drag?.points.has(event.pointerId)) return;
+  movePointer(event.pointerId, point(event));
   draw();
 });
 
 function finishDrag(event, cancelled) {
-  if (drag?.id !== event.pointerId) return;
-  const { index, offset, start } = drag;
+  if (!drag?.points.has(event.pointerId)) return;
+  if (!cancelled) movePointer(event.pointerId, point(event));
+  drag.points.delete(event.pointerId);
+  if (drag.points.size && !cancelled) {
+    const [remaining] = drag.points.values();
+    drag.offset = remaining.map((value, i) => value - drag.position[i]);
+    drag.heading = null;
+    return;
+  }
+  const { index, angle, position, moved, rotated } = drag;
   drag = undefined;
   canvas.classList.remove('dragging');
-  if (!cancelled && !locked() && !pending && Math.hypot(event.clientX - start[0], event.clientY - start[1]) >= 2) {
-    const cursor = point(event);
-    if (cursor[1] >= 0 && cursor[1] < boardHeight && cursor[0] >= 0 && cursor[0] <= TABLE.width) {
-      commitMove(index, cursor[1] < TABLE.height ? cursor.map((value, i) => value - offset[i]) : null, true);
+  if (!cancelled && !locked() && !pending && (moved || rotated)) {
+    const shape = orientedPiece(index, angle);
+    const [, , width, height] = bounds(shape);
+    const centerX = position[0] + width / 2;
+    const centerY = position[1] + height / 2;
+    if (centerX >= 0 && centerX <= TABLE.width && centerY >= 0 && centerY < boardHeight) {
+      commitMove(index, centerY < TABLE.height ? position : null, true, angle);
     }
   }
   draw();
 }
+
+function flushWheel() {
+  if (!wheel) return;
+  const { timer, index, angle, position, onBoard } = wheel;
+  clearTimeout(timer);
+  wheel = undefined;
+  if (!locked() && !pending) commitMove(index, onBoard ? position : null, false, angle);
+}
+
+canvas.addEventListener('wheel', event => {
+  if (locked() || pending || event.ctrlKey || !event.deltaY) return;
+  const cursor = point(event);
+  const index = drag?.index ?? wheel?.index ?? pieceAt(cursor);
+  if (index === undefined || drag?.pointerType === 'touch') return;
+  event.preventDefault();
+  const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+  const delta = Math.max(-18, Math.min(18, event.deltaY * scale * .06));
+  if (drag) {
+    repositionPose(drag, normalizeAngle(drag.angle + delta));
+    const [anchor] = drag.points.values();
+    drag.offset = anchor.map((value, i) => value - drag.position[i]);
+    drag.rotated = true;
+  } else {
+    wheel ??= {
+      index, angle: angleShown(index), position: displayed(index),
+      onBoard: Boolean(workspace().positions[index])
+    };
+    repositionPose(wheel, normalizeAngle(wheel.angle + delta));
+    if (!wheel.onBoard) wheel.position = trayPosition(orientedPiece(index, wheel.angle), index);
+    clearTimeout(wheel.timer);
+    wheel.timer = setTimeout(flushWheel, 180);
+    select(index);
+  }
+  draw();
+}, { passive: false });
 
 canvas.addEventListener('pointerup', event => finishDrag(event, false));
 canvas.addEventListener('pointercancel', event => finishDrag(event, true));
@@ -470,15 +616,30 @@ $('invite').addEventListener('click', async () => {
     message('notice', `Condividi il codice della stanza ${session.code}.`);
   }
 });
+$('rotate-left').addEventListener('click', () => rotateSelected(-1));
+$('rotate-right').addEventListener('click', () => rotateSelected(1));
+document.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'r' || event.ctrlKey || event.metaKey || event.altKey ||
+      event.target.closest('input, select, textarea') || locked()) return;
+  event.preventDefault();
+  rotateSelected(event.shiftKey ? -1 : 1);
+});
 $('undo').addEventListener('click', () => {
+  if (drag) return;
+  flushWheel();
   const work = workspace();
-  work.positions = work.history.pop();
+  if (pending || !work.history.length) return;
+  ({ positions: work.positions, angles: work.angles } = work.history.pop());
   persist();
   message('feedback');
   updateControls();
   draw();
 });
-$('clear').addEventListener('click', () => record(workspace().positions.map(() => null)));
+$('clear').addEventListener('click', () => {
+  if (drag) return;
+  flushWheel();
+  if (!pending) record(workspace().positions.map(() => null));
+});
 $('verify').addEventListener('click', verify);
 $('magnet').checked = storage('puzzle/magnet') !== 'off';
 $('magnet').addEventListener('change', () => storage('puzzle/magnet', $('magnet').checked ? 'on' : 'off'));

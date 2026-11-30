@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { bounds, edges, inspectFigure, overlaps, translate } from './puzzle-geometria.js';
+import { bounds, edges, inspectFigure, overlaps, rotatePiece, translate } from './puzzle-geometria.js';
 
 const colors = ['viola', 'verde', 'ambra'];
 const variation = (min, max) => randomInt(min, max + 1);
@@ -71,6 +71,8 @@ export function makePuzzle(family, hasHole, color, seenOutlines = new Set()) {
     });
     if (parts.some(({ size }) => size[0] < 65 || size[1] < 55 || size[0] > 224 || size[1] > 153)) continue;
     const pieces = parts.map(part => part.piece);
+    if (pieces.some(piece => piece.some(([x, y]) =>
+      piece.some(([u, v]) => Math.hypot(x - u, y - v) > 224)))) continue;
     if (!inspectFigure(pieces, parts.map(part => part.position)).error && hasAlternateJoin(raw)) {
       // Return only the pieces, in random order. The coordinates of the solved layout are discarded.
       for (let i = pieces.length - 1; i > 0; i--) {
@@ -78,7 +80,7 @@ export function makePuzzle(family, hasHole, color, seenOutlines = new Set()) {
         [pieces[i], pieces[swap]] = [pieces[swap], pieces[i]];
       }
       seenOutlines.add(outline);
-      return { color, pieces };
+      return { color, pieces: pieces.map(piece => rotatePiece(piece, randomInt(3600) / 10)) };
     }
   }
   throw new Error('Impossibile generare una figura valida.');
@@ -129,8 +131,10 @@ export function play(room, seat, action) {
   if (!Number.isInteger(action.index) || action.index < 0 || action.index >= match.puzzles.length) return 'Puzzle non valido.';
   if (match.solved[seat][action.index]) return;
 
-  const result = inspectFigure(match.puzzles[action.index].pieces, action.positions);
+  const { pieces } = match.puzzles[action.index];
+  const angles = action.angles === undefined ? pieces.map(() => 0) : action.angles;
+  const result = inspectFigure(pieces, action.positions, angles);
   if (result.error) return result.error;
-  match.solved[seat][action.index] = { positions: action.positions, axis: result.axis };
+  match.solved[seat][action.index] = { positions: action.positions, angles, axis: result.axis };
   if (match.solved[seat].every(Boolean)) match.winner = seat;
 }

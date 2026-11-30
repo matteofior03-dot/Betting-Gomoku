@@ -47,14 +47,16 @@
       <div class="workspace">
         <div id="colors" class="colors" aria-label="Scegli un puzzle"></div>
         <div class="surface">
-          <canvas id="table" width="720" height="604" aria-label="Tavolo e vassoio dei pezzi"></canvas>
+          <canvas id="table" width="720" height="672" aria-label="Tavolo e vassoio dei pezzi"></canvas>
           <span class="table-label">Tavolo</span>
           <span class="table-label count" id="count"></span>
           <span class="tray-label" id="tray-label">Pezzi da posizionare</span>
         </div>
         <div class="piece-controls" id="piece-controls" aria-label="Seleziona un pezzo con la tastiera"></div>
         <div class="controls moves">
-          <button id="undo" type="button">Annulla spostamento</button>
+          <button id="rotate-left" type="button" aria-label="Ruota di un grado a sinistra" aria-keyshortcuts="Shift+R">↶ 1°</button>
+          <button id="rotate-right" type="button" aria-label="Ruota di un grado a destra" aria-keyshortcuts="R">↷ 1°</button>
+          <button id="undo" type="button">Annulla</button>
           <button id="clear" type="button">Rimetti nel vassoio</button>
           <button id="verify" type="button" class="primary">Verifica figura</button>
         </div>
@@ -69,8 +71,10 @@
         </section>
         <section class="panel instructions">
           <h2>Come si gioca</h2>
-          <p>Trascina i pezzi. L’orientamento è fisso. Vinci completando per primo tutti e tre i colori.</p>
-          <p>Con la tastiera seleziona un pezzo e usa i tasti freccia. Premi Maiusc per spostarlo più velocemente.</p>
+          <p><strong>PC:</strong> passa sopra un pezzo e usa la rotella per ruotarlo.</p>
+          <p><strong>Telefono:</strong> tocca un pezzo e ruota con due dita sul tavolo.</p>
+          <p>Per regolare l’angolo usa ↶ / ↷, oppure R e Maiusc + R.</p>
+          <p>Vinci completando per primo tutti e tre i colori. Con la tastiera, usa le frecce per spostare un pezzo selezionato e Maiusc per accelerare.</p>
           <label class="magnet">Aggancio ai bordi <input id="magnet" type="checkbox" role="switch" checked></label>
         </section>
       </aside>
