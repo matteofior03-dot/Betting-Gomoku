@@ -6,12 +6,20 @@ const catalog = JSON.parse(readFileSync(new URL('./node_modules/flag-icons/count
 export const FLAGS = catalog.filter(flag => flag.iso || flag.code === 'xk').map(flag => flag.code);
 const flagCodes = new Set(FLAGS);
 
-// These entries share the same flag design, so only one can appear in a round.
+// The 4x3 assets in flag-icons 7.6.0 share these designs. Keep minor
+// differences in shades and proportions from becoming a separate choice.
 const equivalentFlags = [
-  ['no', 'bv', 'sj'], ['fr', 'bl', 'mf', 're', 'wf', 'yt'],
-  ['au', 'hm'], ['us', 'um']
+  ['no', 'bv', 'sj'],
+  ['fr', 'bl', 'gf', 'gp', 'mf', 'pm', 're', 'wf', 'yt'],
+  ['au', 'hm'],
+  ['us', 'um'],
+  ['gb', 'sh'],
+  ['nl', 'bq'],
+  ['id', 'mc'],
+  ['ro', 'td']
 ];
 const designByCode = new Map(equivalentFlags.flatMap(group => group.map(code => [code, group[0]])));
+const design = code => designByCode.get(code) ?? code;
 
 const SIMILAR_FLAGS = [
   'id mc pl sg mt', 'nl lu py hr si sk ru rs', 'ro td ad md be', 'ci ie it mx fr',
@@ -41,14 +49,13 @@ function randomOrder(values) {
 }
 
 function makeRound(number, used, seats) {
-  const design = code => designByCode.get(code) ?? code;
-  const designs = new Set();
-  const deck = randomOrder(FLAGS.filter(code => !used.has(code))).filter(code => {
+  const designs = new Set(used);
+  const deck = randomOrder(FLAGS).filter(code => {
     if (designs.has(design(code))) return false;
     designs.add(design(code));
     return true;
   });
-  const similarTo = code => [...new Set(SIMILAR_FLAGS.filter(group => group.includes(code)).flat())]
+  const similarTo = code => [...new Set(SIMILAR_FLAGS.filter(group => group.some(candidate => design(candidate) === design(code))).flat())]
     .filter(candidate => flagCodes.has(candidate) && design(candidate) !== design(code));
   const sequence = deck.slice(0, 10);
   if (!sequence.some(code => similarTo(code).length)) {
@@ -71,8 +78,8 @@ function makeRound(number, used, seats) {
   randomOrder(FLAGS).forEach(addDecoy);
   const choices = randomOrder([...correct, ...decoys]);
   const preload = randomOrder([...sequence, ...decoys]);
-  // No flag seen in an earlier sequence returns in a later study set.
-  sequence.forEach(code => used.add(code));
+  // Neither a flag nor another code with the same design returns in a later study set.
+  sequence.forEach(code => used.add(design(code)));
   return {
     number, sequence, correct, choices, preload, phase: 'ready', startAt: null, deadline: null,
     ready: Array(seats).fill(false), submitted: Array(seats).fill(false),
