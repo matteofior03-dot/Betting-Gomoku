@@ -62,16 +62,24 @@ function gridFor(round, used) {
   }
 }
 
-function makeRound(number, used) {
+function makeRound(number, used, seats) {
   return {
     number, ...gridFor(number, used), phase:'ready', deadline:null, buzzer:null, answerUntil:null,
-    locked:[false,false], ready:[false,false], replies:[null,null], winner:null, reason:null
+    locked:Array(seats).fill(false), ready:Array(seats).fill(false), replies:Array(seats).fill(null), winner:null, reason:null
   };
 }
 
-export function newMatch() {
+export function newMatch(mode) {
+  const seats = mode === 'solo' ? 1 : 2;
   const used = new Set();
-  return {id:randomUUID(), used, score:[0,0], resetVotes:[false,false], round:makeRound(1,used)};
+  return {
+    id:randomUUID(), used, seats, score:Array(seats).fill(0),
+    resetVotes:Array(seats).fill(false), round:makeRound(1,used,seats)
+  };
+}
+
+export function playerLimit(match) {
+  return match.seats;
 }
 
 function finish(match, winner, reason, now) {
@@ -93,7 +101,7 @@ function exclude(match, seat, reason, now) {
 }
 
 function nextRound(match, now) {
-  match.round = makeRound(match.round.number + 1, match.used);
+  match.round = makeRound(match.round.number + 1, match.used, match.seats);
   match.round.phase = 'play';
   match.round.ready.fill(true);
   match.round.deadline = now + ROUND_MS;
@@ -119,20 +127,20 @@ export function view(room, seat, now = Date.now()) {
   return {
     ...details, board: round.phase === 'ready' ? [] : board, target: round.phase === 'ready' ? null : target,
     solution:reveal ? solution : [], replies:replies.map((value,index) => reveal || index === seat ? value : null),
-    id:match.id, score:match.score, resetVotes:match.resetVotes,
+    id:match.id, seats:match.seats, score:match.score, resetVotes:match.resetVotes,
     now, seat, code:room.code, players:room.players.map(player => player.name)
   };
 }
 
 export function play(room, seat, action, now = Date.now()) {
-  if (room.players.length < 2) return 'Prima invita un avversario.';
+  if (room.players.length < room.match.seats) return 'Prima invita un avversario.';
   const match = room.match;
   if (action.id !== match.id) return 'La partita è cambiata.';
   tick(match, now);
   if (action.type === 'reset') {
     if (typeof action.vote !== 'boolean') return 'Scelta non valida.';
     match.resetVotes[seat] = action.vote;
-    if (match.resetVotes.every(Boolean)) room.match = newMatch();
+    if (match.resetVotes.every(Boolean)) room.match = newMatch(match.seats === 1 ? 'solo' : undefined);
     return;
   }
   const {round} = match;

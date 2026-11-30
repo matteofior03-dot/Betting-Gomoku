@@ -143,7 +143,8 @@ async function handle(req, res) {
     const body = await readJson(req);
     expireRooms();
     if (rooms.size >= ROOM_LIMIT) return fail(res, 503, 'Troppe stanze attive. Riprova più tardi.');
-    const room = { code: newCode(), players: [], engine, match: engine.newMatch(engine === atlante ? body.mode : undefined), touched: Date.now() };
+    const mode = engine === atlante || engine === riquadri ? body.mode : undefined;
+    const room = { code: newCode(), players: [], engine, match: engine.newMatch(mode), touched: Date.now() };
     rooms.set(room.code, room);
     return addPlayer(room, body, res);
   }

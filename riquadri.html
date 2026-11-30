@@ -12,10 +12,13 @@
   <main class="wrap">
     <div class="intro"><div><p id="room-label">DUELLO DI CALCOLO</p><h1>Somma a riquadri</h1></div><button id="invite" type="button" hidden>Copia invito</button></div>
     <section id="lobby" class="panel">
-      <h2>Gioca con un amico</h2>
+      <h2>Scegli come giocare</h2>
       <form id="join">
         <label>Il tuo nome<input id="name" maxlength="24" autocomplete="nickname" placeholder="Es. Matteo"></label>
-        <button class="primary" id="create" type="button">Crea stanza</button>
+        <div class="actions">
+          <button class="primary" id="create" type="button">Crea stanza</button>
+          <button id="solo" type="button">Gioca da solo</button>
+        </div>
         <label>Codice stanza<input id="code" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off"></label>
         <button type="submit">Entra</button>
       </form>
@@ -23,14 +26,23 @@
     <div id="game" hidden>
       <div class="layout">
         <section id="board-panel" class="panel board-panel" hidden aria-label="Griglia numerica">
-          <div class="heading"><p>OBIETTIVO</p><strong id="target"></strong></div>
-          <div id="grid" class="grid" aria-label="Caselle numeriche"></div>
-          <div id="notes" hidden><p id="note-status"></p><button id="clear-notes" type="button">Cancella segni</button></div>
+          <div id="board-surface">
+            <div id="grid" class="grid" aria-label="Caselle numeriche"></div>
+            <div id="outlines" class="grid" aria-hidden="true"></div>
+          </div>
+          <div id="notes" hidden>
+            <p id="note-status" role="status"></p>
+            <div id="mark-list" class="actions" aria-label="Rettangoli segnati"></div>
+            <button id="clear-notes" type="button">Cancella tutti i segni</button>
+          </div>
           <div id="review" class="actions" hidden>
             <button id="previous" type="button" aria-label="Rettangolo precedente">←</button>
             <span id="solution-index" role="status"></span>
             <button id="following" type="button" aria-label="Rettangolo successivo">→</button>
           </div>
+        </section>
+        <section id="target-panel" class="panel" hidden aria-labelledby="target-label">
+          <p id="target-label">Obiettivo</p><strong id="target"></strong>
         </section>
         <aside>
           <section class="panel">
@@ -61,6 +73,7 @@
       <li>Puoi segnare i tuoi rettangoli scegliendo due angoli opposti. Per segnare una singola casella selezionala due volte. I segni sono privati e puoi cancellarli.</li>
       <li>Hai cinque minuti per griglia. Chi prenota la risposta ha fino a dieci secondi, entro il tempo rimasto, per inviare il totale. Con una risposta errata o scaduta perdi il tuo tentativo del round.</li>
       <li>Un totale corretto vale un punto. Se nessuno risponde bene, il round si chiude senza punti. Vinci a tre punti. Se dopo cinque round nessuno arriva a tre, vince chi ha più punti o si pareggia.</li>
+      <li>In solitaria prova a raggiungere tre punti entro cinque griglie. Puoi ripartire in qualsiasi momento.</li>
     </ol>
   </dialog>
 </body>

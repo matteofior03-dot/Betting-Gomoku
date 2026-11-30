@@ -5,6 +5,9 @@ const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
 let session, state;
 let marks = [];
 let anchor = null;
+let preview = null;
+let nextMark = 0;
+let marksKey;
 let solutionIndex = 0;
 let gridKey;
 let busy = false;
@@ -56,6 +59,8 @@ function apply({ now, ...next }) {
   if (next.id !== state?.id || next.number !== state.number) {
     marks = [];
     anchor = null;
+    preview = null;
+    nextMark = 0;
     solutionIndex = 0;
     $('value').value = '';
     say('');
@@ -93,7 +98,7 @@ async function sync() {
   }
 }
 
-async function openRoom(join) {
+async function openRoom(join, mode) {
   if (busy) return;
   const code = $('code').value.trim().toUpperCase();
   if (join && !CODE.test(code)) return say('Inserisci il codice di sei caratteri.', true);
@@ -102,7 +107,7 @@ async function openRoom(join) {
   say('');
   paint();
   try {
-    const result = await api(join ? `${API}/${code}/join` : API, { name: $('name').value });
+    const result = await api(join ? `${API}/${code}/join` : API, { name: $('name').value, mode });
     session = { code: result.state.code, token: result.token };
     saveToken(session.code, session.token);
     history.replaceState(null, '', `${PAGE}?stanza=${session.code}`);
@@ -134,7 +139,10 @@ async function act(type, fields) {
 }
 
 const grid = $('grid');
+const outlines = $('outlines');
+const markList = $('mark-list');
 const value = $('value');
+const INKS = ['#266985', '#9d4b24', '#795292', '#32724e', '#9f3f61', '#555397', '#775431', '#146e6b'];
 const isReview = () => state.phase === 'review' || state.phase === 'finished';
 
 function rectangle(a, b) {
@@ -151,11 +159,12 @@ function mark(index) {
   if (anchor === null) anchor = index;
   else {
     const bounds = rectangle(anchor, index);
-    const found = marks.findIndex(entry => entry.every((coord, i) => coord === bounds[i]));
-    if (found < 0) marks.push(bounds);
+    const found = marks.findIndex(entry => entry.bounds.every((coord, i) => coord === bounds[i]));
+    if (found < 0) marks.push({ bounds, id: nextMark++ });
     else marks.splice(found, 1);
     anchor = null;
   }
+  preview = null;
   paintGrid();
 }
 
@@ -165,21 +174,106 @@ function covers(index, [top,left,bottom,right]) {
   return x >= left && x <= right && y >= top && y <= bottom;
 }
 
+function sharedEdge([top,left,bottom,right], [otherTop,otherLeft,otherBottom,otherRight]) {
+  const intersects = (start, end, a, b) => start <= b && end >= a;
+  return (intersects(left,right,otherLeft,otherRight) && (top === otherTop || bottom === otherBottom)) ||
+    (intersects(top,bottom,otherTop,otherBottom) && (left === otherLeft || right === otherRight));
+}
+
+function outline([top,left,bottom,right], className, id, inset = 2) {
+  const node = document.createElement('div');
+  node.className = `outline ${className}`;
+  node.style.setProperty('--area', `${top+1} / ${left+1} / ${bottom+2} / ${right+2}`);
+  node.style.setProperty('--inset', `${inset}px`);
+  if (id !== undefined) {
+    node.dataset.mark = id;
+    node.style.setProperty('--ink', INKS[id % INKS.length]);
+  }
+  return node;
+}
+
+function paintOutlines(review, solution) {
+  if (review) {
+    outlines.replaceChildren(...(solution ? [outline(solution, 'solution')] : []));
+    return;
+  }
+  const placed = [];
+  const nodes = marks.map(({bounds,id}) => {
+    const neighboringLanes = new Set(placed.filter(mark => sharedEdge(bounds, mark.bounds)).map(mark => mark.lane));
+    const lane = [0,1,2,3].find(value => !neighboringLanes.has(value)) ?? id % 4;
+    placed.push({bounds,lane});
+    return outline(bounds, '', id, 2 + 2*lane);
+  });
+  if (anchor !== null && preview !== null && preview !== anchor) {
+    nodes.push(outline(rectangle(anchor, preview), 'preview', undefined, 1));
+  }
+  outlines.replaceChildren(...nodes);
+  emphasizeMark();
+}
+
+function emphasizeMark() {
+  const chip = markList.querySelector('.mark-chip:hover') ?? markList.querySelector('.mark-chip:focus');
+  for (const node of outlines.children) {
+    node.classList.toggle('active', Boolean(chip && node.dataset.mark === chip.dataset.mark));
+  }
+}
+
+function paintMarkList() {
+  const key = marks.map(({id}) => id).join(',');
+  if (marksKey === key) return;
+  marksKey = key;
+  markList.replaceChildren(...marks.map(({bounds,id}, index) => {
+    const [top,left,bottom,right] = bounds;
+    const start = coordinate(top * state.width + left);
+    const end = coordinate(bottom * state.width + right);
+    const range = start === end ? start : `${start}–${end}`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mark-chip';
+    button.dataset.mark = id;
+    button.style.setProperty('--ink', INKS[id % INKS.length]);
+    button.setAttribute('aria-label', `Cancella rettangolo ${index + 1}, ${range}`);
+    const swatch = document.createElement('span');
+    swatch.className = 'mark-swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    const remove = document.createElement('span');
+    remove.className = 'remove';
+    remove.textContent = '×';
+    button.append(swatch, `${index + 1} · ${range}`, remove);
+    button.addEventListener('click', () => {
+      marks = marks.filter(mark => mark.id !== id);
+      paintGrid();
+      (markList.children[Math.min(index, marks.length - 1)] ?? grid.firstElementChild)?.focus({preventScroll:true});
+    });
+    return button;
+  }));
+}
+
+function coordinate(index) {
+  return `${String.fromCharCode(65 + index % state.width)}${Math.floor(index / state.width) + 1}`;
+}
+
 function paintGrid() {
   $('board-panel').hidden = state.board.length === 0;
+  $('target-panel').hidden = state.board.length === 0;
   if (!state.board.length) return;
   put('target', String(state.target));
   const key = `${state.id}:${state.number}`;
   if (gridKey !== key) {
     gridKey = key;
-    grid.style.setProperty('--width', state.width);
+    $('board-surface').style.setProperty('--width', state.width);
+    $('board-surface').style.setProperty('--height', state.height);
     grid.replaceChildren(...state.board.map((number,index) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'cell';
       button.textContent = number === 0 ? '' : String(number).replace('-', '−');
-      const name = `${String.fromCharCode(65 + index % state.width)}${Math.floor(index / state.width) + 1}`;
-      button.setAttribute('aria-label', `${name}, ${number}`);
+      button.setAttribute('aria-label', `${coordinate(index)}, ${number}`);
+      button.addEventListener('pointerenter', () => {
+        if (anchor === null || isReview()) return;
+        preview = index;
+        paintOutlines(false);
+      });
       button.addEventListener('click', () => mark(index));
       return button;
     }));
@@ -188,10 +282,11 @@ function paintGrid() {
   const solution = state.solution[solutionIndex];
   [...grid.children].forEach((button,index) => {
     button.disabled = review;
-    button.classList.toggle('mark', !review && marks.some(bounds => covers(index,bounds)));
     button.classList.toggle('anchor', !review && anchor === index);
     button.classList.toggle('solution', review && Boolean(solution && covers(index,solution)));
   });
+  paintMarkList();
+  paintOutlines(review, solution);
   $('notes').hidden = review;
   put('note-status', anchor === null ? `${marks.length} segnati · Tocca due angoli per prendere nota.` : 'Ora tocca l’altro angolo.');
   $('clear-notes').disabled = !marks.length && anchor === null;
@@ -206,19 +301,21 @@ function paintGrid() {
 function paint() {
   $('lobby').hidden = Boolean(state);
   $('game').hidden = !state;
-  $('invite').hidden = !state;
+  $('invite').hidden = !state || state.seats === 1;
   $('create').disabled = busy;
+  $('solo').disabled = busy;
   $('join').querySelector('[type=submit]').disabled = busy;
   if (!state) return;
-  const {phase, players, code, seat, number, score, ready, buzzer, locked, resetVotes, replies, winner} = state;
+  const {phase, players, code, seat, seats, number, score, ready, buzzer, locked, resetVotes, replies, winner} = state;
   const rival = 1 - seat;
-  const both = players.length === 2;
+  const solo = seats === 1;
+  const waiting = players.length < seats;
   const unavailable = busy || offline;
   const previousAnswer = !$('answer').hidden;
   const answering = phase === 'play' && buzzer === seat && !locked[seat];
-  put('room-label', `STANZA ${code}`);
+  put('room-label', solo ? 'ALLENAMENTO' : `STANZA ${code}`);
   put('stage-label', `ROUND ${number} DI 5`);
-  $('ready').hidden = !both || phase !== 'ready';
+  $('ready').hidden = waiting || phase !== 'ready';
   $('ready').disabled = unavailable || ready[seat];
   $('buzz').hidden = phase !== 'play' || answering || locked[seat];
   $('buzz').disabled = unavailable || buzzer !== null;
@@ -228,22 +325,25 @@ function paint() {
   $('next').hidden = phase !== 'review';
   $('next').disabled = unavailable || !ready[seat];
   put('next', ready[seat] ? 'Prossima griglia' : 'Attendi il rivale');
-  $('reset').hidden = !both;
+  $('reset').hidden = waiting;
   $('reset').disabled = unavailable;
   put('reset', resetVotes[seat] ? 'Annulla richiesta' : resetVotes[rival] ? 'Conferma nuova partita' : 'Ricomincia');
   put('reset-status', resetVotes[seat] ? 'In attesa del rivale.' : '');
 
-  if (!both) {
+  if (waiting) {
     put('status','Invita un avversario');
     put('detail','Condividi il link o il codice della stanza.');
   } else if (phase === 'ready') {
-    put('status','Pronti per la prima griglia?');
-    put('detail',ready[seat] ? 'In attesa del rivale.' : 'Il tempo parte quando entrambi siete pronti.');
+    put('status',solo ? 'Pronto per la prima griglia?' : 'Pronti per la prima griglia?');
+    put('detail',solo ? 'Hai cinque griglie per fare tre punti.' :
+      ready[seat] ? 'In attesa del rivale.' : 'Il tempo parte quando entrambi siete pronti.');
   } else if (isReview()) {
     const overall = score[0] === score[1] ? null : Number(score[1] > score[0]);
-    const summary = overall === null ? 'Pareggio' : overall === seat ? 'Hai vinto la partita' : `Vince ${players[overall]}`;
+    const summary = solo ? (score[seat] >= 3 ? 'Obiettivo raggiunto' : 'Allenamento concluso') :
+      overall === null ? 'Pareggio' : overall === seat ? 'Hai vinto la partita' : `Vince ${players[overall]}`;
     put('status',phase === 'finished' ? summary : winner === null ? 'Round senza punti' : winner === seat ? 'Hai vinto il round' : `Punto a ${players[winner]}`);
-    put('detail',`I rettangoli validi erano ${state.solution.length}.${phase === 'review' ? ' La prossima griglia parte dopo la revisione.' : ''}`);
+    const outcome = solo && winner === null && replies[seat] !== null ? 'Risposta errata. ' : '';
+    put('detail',`${outcome}I rettangoli validi erano ${state.solution.length}.${phase === 'review' ? ' La prossima griglia parte dopo la revisione.' : ''}`);
   } else if (locked[seat]) {
     put('status','Tentativo chiuso');
     put('detail',replies[seat] === null ? 'Hai esaurito i secondi per rispondere.' : 'La risposta non era corretta. Aspetta la fine del round.');
@@ -261,7 +361,7 @@ function paint() {
     const label = document.createElement('small');
     label.textContent = index === seat ? 'Tu' : name;
     const points = document.createElement('strong');
-    points.textContent = `${score[index]} punti`;
+    points.textContent = solo ? `${score[index]} / 3 punti` : `${score[index]} punti`;
     group.append(label, points);
     return group;
   }));
@@ -278,6 +378,7 @@ function paintClock() {
 }
 
 $('create').addEventListener('click', () => openRoom(false));
+$('solo').addEventListener('click', () => openRoom(false, 'solo'));
 $('join').addEventListener('submit', event => { event.preventDefault(); openRoom(true); });
 $('rules').addEventListener('click', () => $('dialog').showModal());
 $('invite').addEventListener('click', async () => {
@@ -299,7 +400,15 @@ $('answer').addEventListener('submit', event => {
   if (!/^\d+$/.test(raw)) return say('Inserisci un numero intero non negativo.', true);
   act('answer',{value:Number(raw)});
 });
-$('clear-notes').addEventListener('click', () => { marks = []; anchor = null; paintGrid(); });
+grid.addEventListener('pointerleave', () => {
+  if (preview === null) return;
+  preview = null;
+  paintOutlines(isReview(), state.solution[solutionIndex]);
+});
+for (const event of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+  markList.addEventListener(event, () => requestAnimationFrame(emphasizeMark));
+}
+$('clear-notes').addEventListener('click', () => { marks = []; anchor = preview = null; paintGrid(); });
 $('previous').addEventListener('click', () => { solutionIndex--; paintGrid(); });
 $('following').addEventListener('click', () => { solutionIndex++; paintGrid(); });
 $('reset').addEventListener('click', () => act('reset', {vote:!state.resetVotes[state.seat]}));
