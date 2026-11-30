@@ -27,6 +27,7 @@ h1 { font-size:clamp(3rem,8vw,5rem); line-height:.9; letter-spacing:-.04em; }
 .cell:disabled { opacity:1; }
 .cell.outside { visibility:hidden; }
 .cell.draft { box-shadow:inset 0 0 0 2px #737862; }
+.cell.conflict { box-shadow:inset 0 0 0 2px #994019; }
 .dot { display:grid; place-items:center; width:67%; max-width:42px; aspect-ratio:1; background:var(--token); color:#fff; border-radius:50%; border:2px solid #ffffff69; font-size:clamp(.62rem,2.5vw,1rem); font-weight:800; position:relative; box-shadow:0 2px 4px #27383033; }
 .cell .dot { pointer-events:none; }
 .c-A { --token:#a43e48; } .c-B { --token:#a45420; } .c-C { --token:#766813; } .c-D { --token:#516c31; } .c-E { --token:#237054; }
@@ -62,7 +63,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #42
 .palette .dot { width:min(27px,100%); box-shadow:none; }
 .palette button[aria-pressed="true"] { background:#e1efdf; border-color:#22605b; }
 .palette small { font-size:.66rem; }
-#proof { margin-top:10px; }
+#surrender { margin-top:0; }
 #notice { font-size:.84rem; color:#22605b; margin:8px 0; }
 #notice[data-error="true"] { color:#963532; }
 dialog { width:min(95%,550px); border:1px solid var(--line); border-radius:15px; background:#fffef9; color:#24363a; }

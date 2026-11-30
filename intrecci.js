@@ -147,6 +147,10 @@ export function play(room, seat, action, now = Date.now()) {
     startProof(round, now);
     return;
   }
+  if (round.phase === 'proof' && action.type === 'surrender') {
+    finish(match, 1 - seat, 'surrender');
+    return;
+  }
   if (round.phase === 'proof' && action.type === 'proof') {
     const error = validateProof(round, action.paths);
     if (error) return error;

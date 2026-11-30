@@ -203,7 +203,8 @@ function paintBoard() {
       const sides = ['hub'];
       if (index > 0) sides.push(direction(cell, steps[index - 1]));
       if (index + 1 < steps.length) sides.push(direction(cell, steps[index + 1]));
-      traces.set(cell, { letter, sides });
+      if (!traces.has(cell)) traces.set(cell, []);
+      traces.get(cell).push({ letter, sides });
     });
     if (state.board[steps.at(-1)] === null && steps !== trail?.cells) twins.set(steps.at(-1), letter);
   });
@@ -220,13 +221,17 @@ function paintBoard() {
     }
     button.removeAttribute('aria-hidden');
     const letter = state?.board[cell] ?? twins.get(cell) ?? draft.get(cell);
-    const trace = traces.get(cell);
-    const label = [coordinate(cell), letter ?? 'libera', trace ? `percorso ${trace.letter}` : ''].filter(Boolean).join(', ');
+    const cellTraces = traces.get(cell) ?? [];
+    const occupied = state?.board[cell];
+    const conflict = cellTraces.length > 1 || Boolean(occupied && cellTraces.some(trace => trace.letter !== occupied));
+    const label = [coordinate(cell), letter ?? 'libera', ...cellTraces.map(trace => `percorso ${trace.letter}`),
+      conflict ? 'sovrapposizione' : ''].filter(Boolean).join(', ');
     button.setAttribute('aria-label', label);
     button.disabled = !editable || (!drawing && Boolean(state.board[cell]));
     button.classList.toggle('draft', draft.has(cell));
+    button.classList.toggle('conflict', conflict);
     button.replaceChildren();
-    if (trace) {
+    for (const trace of cellTraces) {
       const line = document.createElement('span');
       line.className = `trace c-${trace.letter}`;
       for (const side of trace.sides) {
@@ -283,7 +288,6 @@ function stepCell(cell) {
 
   if (!canAct('proof')) return;
   const letter = state.board[cell];
-  if (paths.some(path => path.cells.includes(cell))) return;
   if (!trail) {
     if (!letter || paths.some(path => path.letter === letter)) return;
     trail = { letter, cells: [cell] };
@@ -291,13 +295,9 @@ function stepCell(cell) {
     const last = trail.cells.at(-1);
     if (trail.cells.at(-2) === cell) {
       trail.cells.pop();
-    } else if (isAdjacent(last, cell) && !trail.cells.includes(cell) && (!letter || letter === trail.letter)) {
-      if (letter && trail.cells.length < 5) {
-        say('Il percorso deve avere almeno sei caselle.', true);
-        return;
-      }
+    } else if (isAdjacent(last, cell)) {
       trail.cells.push(cell);
-      if (letter) finishTrail();
+      if (letter === trail.letter && cell !== trail.cells[0]) finishTrail();
     } else {
       return;
     }
@@ -316,7 +316,7 @@ function finishTrail() {
 }
 
 function canAddTwin() {
-  return trail && trail.cells.length >= 6 && counts()[trail.letter] === 1;
+  return trail && trail.cells.length >= 2 && counts()[trail.letter] === 1;
 }
 
 function paint() {
@@ -376,12 +376,13 @@ function paint() {
       `Piazza due calamite, anche della stessa lettera. ${build.length}/2 pronte.`) : 'Il rivale sta preparando il suo turno.';
   } else if (phase === 'proof') {
     title = 'Dimostrazione';
-    detail = turn === seat ? 'Parti da una calamita e tocca o trascina sulle caselle adiacenti. Per una lettera sola, termina con «Metti la gemella qui».' :
+    detail = turn === seat ? 'Parti da una calamita e prova il percorso sulle caselle adiacenti. Per una lettera sola, usa «Metti la gemella qui». La prova si controlla quando la invii.' :
       'Il rivale ha cinque minuti per inviare tutti i percorsi.';
   } else {
     title = winner === seat ? (phase === 'finished' ? 'Hai vinto la partita' : 'Hai vinto il round') : `Vince ${players[winner]}`;
     detail = ({
       proof:'Tutti i collegamenti sono validi.',
+      surrender:'Chi doveva dimostrare i percorsi si è arreso.',
       'proof-time':'La dimostrazione non è arrivata in tempo.',
       'turn-time':'Il piazzamento non è arrivato in tempo.'
     })[reason];
@@ -475,6 +476,9 @@ $('undo').addEventListener('click', () => {
 $('erase').addEventListener('click', () => { trail = null; paths = []; paint(); });
 $('twin').addEventListener('click', () => { if (canAddTwin()) { finishTrail(); paint(); } });
 $('proof').addEventListener('click', () => act('proof', { paths }));
+$('surrender').addEventListener('click', () => {
+  if (canAct('proof') && window.confirm('Arrenderti assegna il punto del round al rivale. Confermi?')) act('surrender');
+});
 $('first-me').addEventListener('click', () => act('next', { starter: state.seat }));
 $('first-rival').addEventListener('click', () => act('next', { starter: 1 - state.seat }));
 $('reset').addEventListener('click', () => act('reset', { vote: !state.resetVotes[state.seat] }));
