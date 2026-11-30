@@ -4,6 +4,13 @@
   "private": true,
   "description": "Duello online di strategia su griglia",
   "type": "module",
-  "engines": { "node": "24.x" },
-  "scripts": { "start": "node server.js" }
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "flag-icons": "7.6.0"
+  }
 }

@@ -34,3 +34,8 @@ h2 { font-size: 2rem; }
 .equations i { width:42px; height:49px; display:grid; place-items:center; background:#c9e6cc; color:#3e2823; font:700 1.4rem system-ui,sans-serif; border-radius:7px; }
 .equations i:nth-child(2) { background:#f2d491; }
 .equations i:nth-child(3) { background:#f1a8a3; }
+
+.atlas { background:#224256; gap:8px; }
+.atlas span { width:43px; height:31px; border-radius:3px; background:linear-gradient(90deg,#d9e5a0 34%,#e6f5f0 34% 67%,#e39b81 67%); transform:rotate(-10deg); }
+.atlas span:nth-child(2) { background:linear-gradient(#eaf2ea 50%,#83b9c8 50%); transform:translateY(-7px); }
+.atlas span:nth-child(3) { background:linear-gradient(135deg,#f1c674 50%,#c7817f 50%); transform:rotate(10deg); }

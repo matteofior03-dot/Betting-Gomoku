@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlante lampo · Sala Strategia</title>
+  <link rel="stylesheet" href="/giochi/atlante/stile.css">
+  <script type="module" src="/giochi/atlante/app.js"></script>
+</head>
+<body>
+  <header class="top wrap"><a href="/">← Tutti i giochi</a><button id="rules" type="button">Regole</button></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><p id="room-label">SFIDA DI MEMORIA</p><h1>Atlante lampo</h1></div>
+      <button id="invite" type="button" hidden>Copia invito</button>
+    </div>
+    <section id="lobby" class="panel">
+      <h2>Scegli come giocare</h2>
+      <form id="join">
+        <label>Il tuo nome<input id="name" maxlength="24" autocomplete="nickname" placeholder="Es. Matteo"></label>
+        <div class="actions"><button class="primary" id="create" type="button">Crea stanza</button><button id="solo" type="button">Gioca da solo</button></div>
+        <label>Codice stanza<input id="code" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off"></label>
+        <button type="submit">Entra</button>
+      </form>
+    </section>
+    <div id="game" hidden>
+      <section class="panel stage">
+        <div class="heading"><p id="stage-label"></p><strong id="clock" hidden></strong></div>
+        <h2 id="status" role="status"></h2>
+        <p id="detail"></p>
+        <img id="flash" alt="" hidden>
+        <div id="grid" class="grid" aria-label="Bandiere di questo round" hidden></div>
+        <div class="actions">
+          <button class="primary" id="ready" type="button" hidden>Sono pronto</button>
+          <button class="primary" id="confirm" type="button" hidden>Conferma selezione</button>
+          <button class="primary" id="next" type="button" hidden>Prossimo round</button>
+        </div>
+      </section>
+      <section id="scores" class="panel" aria-label="Punteggio"></section>
+      <div class="actions"><button id="reset" type="button">Ricomincia</button><small id="reset-status"></small></div>
+    </div>
+    <p id="notice" role="status"></p>
+  </main>
+  <dialog id="dialog" aria-labelledby="rules-title">
+    <form method="dialog"><button aria-label="Chiudi le regole">×</button></form>
+    <h2 id="rules-title">Come si gioca</h2>
+    <ol>
+      <li>Memorizza dieci bandiere. Ognuna appare per un secondo. La sequenza si ripete tre volte nello stesso ordine.</li>
+      <li>Dopo cinque secondi di pausa, scegli fino a cinque bandiere tra le venticinque proposte. Hai un minuto. Alcune bandiere simili fanno da distrattori.</li>
+      <li>Ogni bandiera corretta vale un punto. Alla scadenza contano le selezioni già registrate. Dopo tre round vince chi ha più punti. A parità il risultato è un pareggio.</li>
+      <li>In solitaria puoi misurare il tuo risultato su un massimo di quindici punti.</li>
+    </ol>
+  </dialog>
+</body>
+</html>

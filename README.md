@@ -1,6 +1,6 @@
 # Sala Strategia
 
-Quattro giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
+Cinque giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
 
 | Percorso | Gioco |
 | --- | --- |
@@ -9,6 +9,7 @@ Quattro giochi online per due persone, con stanze private e un tabellone condivi
 | `/giochi/bastioni` | Duello con carte movimento ordinate in segreto |
 | `/giochi/intrecci` | Calamite colorate e dimostrazione dei percorsi |
 | `/giochi/equazioni` | Equazioni segrete con indizi colorati |
+| `/giochi/atlante` | Memoria visiva con bandiere, in duello o in solitaria |
 
 I vecchi inviti a Controluce con `/?stanza=CODICE` vengono reindirizzati alla nuova pagina con lo stesso codice.
 
@@ -64,9 +65,16 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 - Ogni tentativo dura al massimo cinque minuti e richiede solo il numero giusto di caselle e simboli ammessi. L’invio resta privato fino alla chiusura del turno. Il verde ha la precedenza sul giallo quando si contano i simboli ripetuti. Chi non invia un tentativo non riceve indizi.
 - Chi indovina per primo vince. Due risposte esatte nello stesso turno producono un pareggio. Se manca una sola equazione iniziale alla scadenza, perde chi non l’ha inviata. Se mancano entrambe, è pareggio. Per ricominciare serve la conferma di entrambi.
 
+## Regole di Atlante lampo
+
+- Tre round, in duello o in allenamento individuale. Ogni round mostra dieci bandiere per un secondo ciascuna, per tre passaggi identici. Dopo cinque secondi di pausa si apre la griglia da 25 bandiere.
+- Si possono selezionare fino a cinque bandiere in un minuto. Le selezioni vengono salvate mentre si gioca. La griglia inserisce quando possibile distrattori affini a una o più risposte corrette. Ogni bandiera riconosciuta vale un punto.
+- Il catalogo comprende le 249 voci ISO 3166-1 e il Kosovo. Le immagini SVG provengono da [flag-icons](https://github.com/lipis/flag-icons), distribuito con licenza MIT come dipendenza npm. Render le serve dal sito durante il gioco.
+- Dopo tre round vince chi ha accumulato più punti. A parità la partita si chiude in pareggio. In allenamento si ottiene un punteggio da zero a quindici.
+
 ## Aggiornare un servizio Render esistente
 
-Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 25 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 29 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 

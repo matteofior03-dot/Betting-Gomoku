@@ -5,12 +5,14 @@ import * as controluce from './game.js';
 import * as bastioni from './bastioni.js';
 import * as intrecci from './intrecci.js';
 import * as equazioni from './equazioni.js';
+import * as atlante from './atlante.js';
 
 const roomRoutes = new Map([
   ['/api/rooms', controluce],
   ['/api/bastioni/rooms', bastioni],
   ['/api/intrecci/rooms', intrecci],
-  ['/api/equazioni/rooms', equazioni]
+  ['/api/equazioni/rooms', equazioni],
+  ['/api/atlante/rooms', atlante]
 ]);
 
 const rooms = new Map();
@@ -32,9 +34,17 @@ const assets = new Map([
   ['/giochi/equazioni', ['equazioni.html', 'text/html; charset=utf-8']],
   ['/giochi/equazioni/stile.css', ['equazioni.css', 'text/css; charset=utf-8']],
   ['/giochi/equazioni/app.js', ['equazioni-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/atlante', ['atlante.html', 'text/html; charset=utf-8']],
+  ['/giochi/atlante/stile.css', ['atlante.css', 'text/css; charset=utf-8']],
+  ['/giochi/atlante/app.js', ['atlante-app.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
   ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
+
+const flagAssets = new Map(atlante.FLAGS.map(code => [
+  `/bandiere/${code}.svg`,
+  readFileSync(new URL(`./node_modules/flag-icons/flags/4x3/${code}.svg`, import.meta.url))
+]));
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -107,6 +117,11 @@ async function handle(req, res) {
   }
   if (req.method === 'GET' && path === '/health') return json(res, 200, { ok: true });
 
+  if (req.method === 'GET' && flagAssets.has(path)) {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(flagAssets.get(path));
+  }
+
   if (req.method === 'GET' && assets.has(path)) {
     const asset = assets.get(path);
     res.writeHead(200, { 'Content-Type': asset.type });
@@ -123,7 +138,7 @@ async function handle(req, res) {
     const body = await readJson(req);
     expireRooms();
     if (rooms.size >= ROOM_LIMIT) return fail(res, 503, 'Troppe stanze attive. Riprova più tardi.');
-    const room = { code: newCode(), players: [], engine, match: engine.newMatch(), touched: Date.now() };
+    const room = { code: newCode(), players: [], engine, match: engine.newMatch(engine === atlante ? body.mode : undefined), touched: Date.now() };
     rooms.set(room.code, room);
     return addPlayer(room, body, res);
   }
@@ -136,7 +151,7 @@ async function handle(req, res) {
     const body = await readJson(req);
     const room = findRoom(code);
     if (!room || room.engine !== engine) return fail(res, 404, 'Stanza inesistente o scaduta.');
-    if (room.players.length >= 2) return fail(res, 409, 'La stanza è già al completo.');
+    if (room.players.length >= (room.engine.playerLimit?.(room.match) ?? 2)) return fail(res, 409, 'La stanza è già al completo.');
     return addPlayer(room, body, res);
   }
 
