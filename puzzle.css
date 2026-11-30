@@ -28,6 +28,9 @@ h1 { margin: 0; font-size: clamp(2.25rem, 6vw, 3.5rem); letter-spacing: -.05em; 
 .intro p { margin: 8px 0 0; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(225px, 270px); align-items: start; gap: 20px; }
 .workspace { min-width: 0; }
+.clock { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--muted); }
+.clock span { color: #f2f4f8; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.surrender { color: #ffb6ba; }
 .colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .color-tab { display: flex; align-items: center; gap: 9px; min-width: 0; background: #1b212e; }
 .color-tab[aria-pressed="true"] { background: #29243d; border-color: var(--accent); }

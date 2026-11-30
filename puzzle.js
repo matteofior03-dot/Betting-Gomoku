@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { bounds, edges, inspectFigure, overlaps, rotatePiece, translate } from './puzzle-geometria.js';
 
 const colors = ['viola', 'verde', 'ambra'];
+const MATCH_DURATION = 15 * 60 * 1000;
 const variation = (min, max) => randomInt(min, max + 1);
 
 function boundary(family) {
@@ -89,7 +90,7 @@ export function makePuzzle(family, hasHole, color, seenOutlines = new Set()) {
 export function newMatch(capacity) {
   return {
     id: randomUUID(), capacity: Number.isInteger(capacity) && capacity >= 2 && capacity <= 8 ? capacity : 2,
-    started: false, startsAt: null, puzzles: [], solved: [], winner: null
+    started: false, startsAt: null, puzzles: [], solved: [], surrendered: [], result: null
   };
 }
 
@@ -97,20 +98,50 @@ export function playerLimit(match) {
   return match.started ? match.solved.length : match.capacity;
 }
 
-export function view(room, seat) {
-  const { match } = room;
-  const { id, capacity, startsAt, winner, puzzles, solved } = match;
-  const remaining = startsAt === null ? 0 : Math.max(0, startsAt - Date.now());
-  const started = match.started && remaining === 0;
+function score(match, seat) {
+  const completed = match.solved[seat].filter(Boolean);
   return {
-    code: room.code, id, seat, capacity, started, countdown: Math.ceil(remaining / 1000),
-    winner, puzzles: started ? puzzles : [],
-    players: room.players.map((player, i) => ({ name: player.name, count: solved[i]?.filter(Boolean).length ?? 0 })),
-    solved: solved[seat] ?? []
+    count: completed.length,
+    elapsed: completed.length ? Math.max(...completed.map(puzzle => puzzle.elapsed)) : null
   };
 }
 
-export function play(room, seat, action) {
+function finish(match, now) {
+  if (!match.started || match.result) return;
+  const expired = now >= match.startsAt + MATCH_DURATION;
+  const completedAll = match.solved.some(row => row.every(Boolean));
+  const closedAll = match.solved.every((row, seat) =>
+    row.every((puzzle, index) => puzzle || match.surrendered[seat][index]));
+  if (!expired && !completedAll && !closedAll) return;
+
+  const ranked = match.solved.map((_, seat) => ({ seat, ...score(match, seat) }))
+    .sort((a, b) => b.count - a.count || a.elapsed - b.elapsed);
+  const [first, second] = ranked;
+  match.result = {
+    winner: first.count === second.count && first.elapsed === second.elapsed ? null : first.seat,
+    reason: expired ? 'time' : 'completed'
+  };
+}
+
+export function view(room, seat, now = Date.now()) {
+  const { match } = room;
+  finish(match, now);
+  const { id, capacity, startsAt, result, puzzles, solved, surrendered } = match;
+  const remaining = startsAt === null ? 0 : Math.max(0, startsAt - now);
+  const started = match.started && remaining === 0;
+  return {
+    code: room.code, id, seat, capacity, started, countdown: Math.ceil(remaining / 1000), now,
+    endsAt: started ? startsAt + MATCH_DURATION : null,
+    result, puzzles: started ? puzzles : [],
+    players: room.players.map((player, i) => ({
+      name: player.name, count: solved[i]?.filter(Boolean).length ?? 0,
+      elapsed: result ? score(match, i).elapsed : null
+    })),
+    solved: solved[seat] ?? [], surrendered: surrendered[seat] ?? []
+  };
+}
+
+export function play(room, seat, action, now = Date.now()) {
   const { match } = room;
   if (action.id !== match.id) return 'La partita è cambiata.';
 
@@ -122,19 +153,32 @@ export function play(room, seat, action) {
     match.puzzles = colors.map((color, i) =>
       makePuzzle((i + familyOffset) % colors.length, i === hole, color, seenOutlines));
     match.solved = room.players.map(() => colors.map(() => null));
-    match.startsAt = Date.now() + 3000;
+    match.surrendered = room.players.map(() => colors.map(() => false));
+    match.startsAt = now + 3000;
     match.started = true;
     return;
   }
-  if (!match.started || Date.now() < match.startsAt || action.type !== 'solve') return 'La partita non è iniziata.';
-  if (match.winner !== null) return 'La partita è conclusa.';
+  if (!match.started || now < match.startsAt) return 'La partita non è iniziata.';
+  finish(match, now);
+  if (match.result) return 'La partita è conclusa.';
+  if (action.type !== 'solve' && action.type !== 'surrender') return 'Azione non valida.';
   if (!Number.isInteger(action.index) || action.index < 0 || action.index >= match.puzzles.length) return 'Puzzle non valido.';
-  if (match.solved[seat][action.index]) return;
+  if (match.solved[seat][action.index] || match.surrendered[seat][action.index]) {
+    return 'Questa figura è già chiusa.';
+  }
+  if (action.type === 'surrender') {
+    match.surrendered[seat][action.index] = true;
+    finish(match, now);
+    return;
+  }
 
   const { pieces } = match.puzzles[action.index];
   const angles = action.angles === undefined ? pieces.map(() => 0) : action.angles;
   const result = inspectFigure(pieces, action.positions, angles);
   if (result.error) return result.error;
-  match.solved[seat][action.index] = { positions: action.positions, angles, axis: result.axis, axisLine: result.axisLine };
-  if (match.solved[seat].every(Boolean)) match.winner = seat;
+  match.solved[seat][action.index] = {
+    positions: action.positions, angles, axis: result.axis, axisLine: result.axisLine,
+    elapsed: now - match.startsAt
+  };
+  finish(match, now);
 }

@@ -31,10 +31,11 @@ let requestVersion = 0;
 let controlsKey;
 let axisUntil = 0;
 let axisTimer;
+let clockOffset = 0;
 
 const puzzle = () => state?.puzzles[active];
 const workspace = () => workspaces[active];
-const locked = () => !state?.started || Boolean(state.solved[active]) || state.winner !== null;
+const locked = () => !state?.started || Boolean(state.solved[active] || state.surrendered[active] || state.result);
 
 function message(id, text = '', error = false) {
   $(id).textContent = text;
@@ -70,7 +71,9 @@ function storageKey() {
   return `puzzle/${state.id}/${state.seat}/layout`;
 }
 
-function apply(next) {
+function apply({ now, ...next }) {
+  clockOffset = now - performance.now();
+  if (next.started) paintClock(next);
   const serialized = JSON.stringify(next);
   if (serialized === snapshot) return;
   const previous = state;
@@ -171,7 +174,7 @@ async function send(type, fields = {}) {
   try {
     apply(await api(`${API}/${session.code}/action`, { id: state.id, type, ...fields }, session.token));
   } catch (error) {
-    message(type === 'solve' ? 'feedback' : 'notice',
+    message(type === 'start' ? 'notice' : 'feedback',
       error.status ? error.message : 'Azione non confermata. Riprova.', true);
   } finally {
     pending = false;
@@ -181,12 +184,12 @@ async function send(type, fields = {}) {
 }
 
 function list(id, renderRight) {
-  $(id).replaceChildren(...state.players.map(({ name, count }, seat) => {
+  $(id).replaceChildren(...state.players.map((entry, seat) => {
     const li = document.createElement('li');
     const player = document.createElement('span');
     const detail = document.createElement('span');
-    player.textContent = seat === state.seat ? 'Tu' : name;
-    detail.textContent = renderRight?.(seat, count) ?? '';
+    player.textContent = seat === state.seat ? 'Tu' : entry.name;
+    detail.textContent = renderRight(seat, entry);
     li.append(player, detail);
     return li;
   }));
@@ -236,9 +239,10 @@ function renderPuzzleControls() {
   }
   for (const [index, button] of Array.from($('colors').children).entries()) {
     button.setAttribute('aria-pressed', String(index === active));
-    button.lastElementChild.textContent = state.solved[index] ? '✓' : '';
+    button.lastElementChild.textContent = state.solved[index] ? '✓' : state.surrendered[index] ? '–' : '';
     const label = button.children[1].textContent;
-    button.setAttribute('aria-label', state.solved[index] ? `${label}, completato` : label);
+    const status = state.solved[index] ? ', completato' : state.surrendered[index] ? ', abbandonato' : '';
+    button.setAttribute('aria-label', label + status);
     button.disabled = pending;
   }
 }
@@ -253,13 +257,26 @@ function updateControls() {
   $('clear').disabled = disabled || !work.positions.some(Boolean);
   $('undo').disabled = disabled || !work.history.length;
   $('verify').disabled = disabled || !work.positions.every(Boolean);
+  $('surrender').disabled = disabled;
   for (const [index, button] of Array.from($('piece-controls').children).entries()) {
     button.disabled = disabled;
     button.setAttribute('aria-pressed', String(index === work.selected));
   }
   const count = (state.solved[active]?.positions ?? work.positions).filter(Boolean).length;
-  $('count').textContent = `${count} / ${work.positions.length} sul tavolo`;
+  $('count').textContent = state.surrendered[active] ? 'Figura abbandonata' : `${count} / ${work.positions.length} sul tavolo`;
   $('tray-label').textContent = count === work.positions.length ? 'Vassoio' : 'Pezzi da posizionare';
+}
+
+function formatTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function paintClock(next = state) {
+  if (!next?.started) return;
+  const remaining = Math.max(0, Math.ceil((next.endsAt - performance.now() - clockOffset) / 1000));
+  const timer = $('timer');
+  const label = formatTime(remaining);
+  if (timer.textContent !== label) timer.textContent = label;
 }
 
 function paint() {
@@ -277,11 +294,20 @@ function paint() {
   }
   if (state?.started) {
     renderPuzzleControls();
-    list('scores', (_, count) => `${count} su 3`);
-    $('result').hidden = state.winner === null;
-    $('again').hidden = state.winner === null;
-    if (state.winner !== null) {
-      $('result').textContent = state.winner === state.seat ? 'Hai vinto!' : `Vince ${state.players[state.winner].name}.`;
+    const result = state.result;
+    $('clock').hidden = Boolean(result);
+    paintClock();
+    list('scores', (_, { count, elapsed }) => {
+      const points = `${count} su 3`;
+      if (elapsed === null) return points;
+      const milliseconds = String(elapsed % 1000).padStart(3, '0');
+      return `${points} · ${formatTime(Math.floor(elapsed / 1000))},${milliseconds}`;
+    });
+    $('result').hidden = $('again').hidden = !result;
+    if (result) {
+      const { winner, reason } = result;
+      const outcome = winner === null ? 'Pareggio.' : winner === state.seat ? 'Hai vinto!' : `Vince ${state.players[winner].name}.`;
+      $('result').textContent = reason === 'time' ? `Tempo scaduto. ${outcome}` : outcome;
     }
     draw();
   }
@@ -647,6 +673,19 @@ $('clear').addEventListener('click', () => {
   if (!pending) record(workspace().positions.map(() => null));
 });
 $('verify').addEventListener('click', verify);
+$('surrender').addEventListener('click', async () => {
+  if (locked() || pending || drag) return;
+  flushWheel();
+  if (locked() || pending) return;
+  const index = active;
+  const color = puzzle().color;
+  if (!window.confirm(`Ti arrendi sulla figura ${color}? In questa partita non potrai più risolverla.`)) return;
+  await send('surrender', { index });
+  if (!state?.surrendered[index]) return;
+  const next = state.puzzles.findIndex((_, i) => !state.solved[i] && !state.surrendered[i]);
+  if (!state.result && next >= 0) setColor(next);
+  message('feedback', `Figura ${color} abbandonata.`);
+});
 $('magnet').checked = storage('puzzle/magnet') !== 'off';
 $('magnet').addEventListener('change', () => storage('puzzle/magnet', $('magnet').checked ? 'on' : 'off'));
 
@@ -660,4 +699,5 @@ if (CODE.test(roomCode ?? '')) {
   }
 }
 setInterval(sync, 650);
+setInterval(paintClock, 250);
 paint();

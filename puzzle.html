@@ -45,6 +45,7 @@
     </section>
     <section id="game" class="layout" hidden>
       <div class="workspace">
+        <div id="clock" class="clock">Tempo rimanente <span id="timer" role="timer">15:00</span></div>
         <div id="colors" class="colors" aria-label="Scegli un puzzle"></div>
         <div class="surface">
           <canvas id="table" width="720" height="672" aria-label="Tavolo e vassoio dei pezzi"></canvas>
@@ -59,6 +60,7 @@
           <button id="undo" type="button">Annulla</button>
           <button id="clear" type="button">Rimetti nel vassoio</button>
           <button id="verify" type="button" class="primary">Verifica figura</button>
+          <button id="surrender" type="button" class="surrender">Arrenditi su questa figura</button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
       </div>
@@ -75,7 +77,8 @@
           <p><strong>Telefono:</strong> tocca un pezzo e ruota con due dita sul tavolo.</p>
           <p>Per regolare l’angolo usa ↶ / ↷, oppure R e Maiusc + R.</p>
           <p id="axis-tolerance"></p>
-          <p>Vinci completando per primo tutti e tre i colori. Con la tastiera, usa le frecce per spostare un pezzo selezionato e Maiusc per accelerare.</p>
+          <p>Hai 15 minuti e guadagni un punto per figura. Vince chi arriva per primo a tre o, alla fine, chi ha più punti. A parità conta il tempo fino all’ultima figura risolta.</p>
+          <p>Con la tastiera, usa le frecce per spostare un pezzo selezionato e Maiusc per accelerare.</p>
           <label class="magnet">Aggancio ai bordi <input id="magnet" type="checkbox" role="switch" checked></label>
         </section>
       </aside>
