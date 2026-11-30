@@ -43,3 +43,8 @@ h2 { font-size: 2rem; }
 .rectangles { background:#594c36; }
 .rectangles span { display:block; width:58px; height:42px; border:3px solid #fae5a9; border-radius:5px; transform:translate(10px,-7px); }
 .rectangles span + span { width:46px; height:53px; border-color:#bedccd; transform:translate(-10px,9px); }
+
+.puzzle { background: #28243b; gap: 10px; }
+.puzzle span { width: 53px; height: 53px; background: #c6b2fd; clip-path: polygon(0 34%, 50% 0, 100% 81%, 28% 100%); }
+.puzzle span:nth-child(2) { background: #76dcca; clip-path: polygon(25% 0, 100% 28%, 79% 100%, 0 73%); }
+.puzzle span:nth-child(3) { background: #f4be70; clip-path: polygon(0 3%, 100% 30%, 67% 100%, 31% 67%); }

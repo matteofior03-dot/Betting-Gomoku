@@ -7,6 +7,7 @@ import * as intrecci from './intrecci.js';
 import * as equazioni from './equazioni.js';
 import * as atlante from './atlante.js';
 import * as riquadri from './riquadri.js';
+import * as puzzle from './puzzle.js';
 
 const roomRoutes = new Map([
   ['/api/rooms', controluce],
@@ -14,7 +15,8 @@ const roomRoutes = new Map([
   ['/api/intrecci/rooms', intrecci],
   ['/api/equazioni/rooms', equazioni],
   ['/api/atlante/rooms', atlante],
-  ['/api/riquadri/rooms', riquadri]
+  ['/api/riquadri/rooms', riquadri],
+  ['/api/puzzle/rooms', puzzle]
 ]);
 
 const rooms = new Map();
@@ -42,6 +44,10 @@ const assets = new Map([
   ['/giochi/riquadri', ['riquadri.html', 'text/html; charset=utf-8']],
   ['/giochi/riquadri/stile.css', ['riquadri.css', 'text/css; charset=utf-8']],
   ['/giochi/riquadri/app.js', ['riquadri-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/puzzle', ['puzzle.html', 'text/html; charset=utf-8']],
+  ['/giochi/puzzle/stile.css', ['puzzle.css', 'text/css; charset=utf-8']],
+  ['/giochi/puzzle/app.js', ['puzzle-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/puzzle/geometria.js', ['puzzle-geometria.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
   ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
@@ -143,7 +149,7 @@ async function handle(req, res) {
     const body = await readJson(req);
     expireRooms();
     if (rooms.size >= ROOM_LIMIT) return fail(res, 503, 'Troppe stanze attive. Riprova più tardi.');
-    const mode = engine === atlante || engine === riquadri ? body.mode : undefined;
+    const mode = engine === puzzle ? body.capacity : engine === atlante || engine === riquadri ? body.mode : undefined;
     const room = { code: newCode(), players: [], engine, match: engine.newMatch(mode), touched: Date.now() };
     rooms.set(room.code, room);
     return addPlayer(room, body, res);

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pezzi del puzzle · Sala Strategia</title>
+  <link rel="stylesheet" href="/giochi/puzzle/stile.css">
+  <script type="module" src="/giochi/puzzle/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><i aria-hidden="true"></i>Sala Strategia</a>
+    <span class="room" id="room" hidden></span>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Pezzi del puzzle</h1>
+      <p>Usa tutti i pezzi di un colore per formare una figura speculare.</p>
+    </div>
+    <form id="entry" class="panel entry">
+      <label>Il tuo nome <input id="name" maxlength="24" autocomplete="nickname"></label>
+      <div class="entry-actions">
+        <div>
+          <label>Posti in stanza <select id="capacity">
+            <option value="2">2 · Duello</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option>
+          </select></label>
+          <button id="create" type="button" class="primary">Crea stanza</button>
+        </div>
+        <div>
+          <label>Codice stanza <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <button id="join" type="submit">Entra nella stanza</button>
+        </div>
+      </div>
+    </form>
+    <section id="lobby" class="panel lobby" hidden>
+      <h2>Stanza d’attesa</h2>
+      <p id="waiting"></p>
+      <ul id="members"></ul>
+      <p class="muted">Condividi il link con chi vuoi sfidare.</p>
+      <div class="controls">
+        <button id="invite" type="button">Copia invito</button>
+        <button id="start" type="button" class="primary">Inizia partita</button>
+      </div>
+    </section>
+    <section id="game" class="layout" hidden>
+      <div class="workspace">
+        <div id="colors" class="colors" aria-label="Scegli un puzzle"></div>
+        <div class="surface">
+          <canvas id="table" width="720" height="604" aria-label="Tavolo e vassoio dei pezzi"></canvas>
+          <span class="table-label">Tavolo</span>
+          <span class="table-label count" id="count"></span>
+          <span class="tray-label" id="tray-label">Pezzi da posizionare</span>
+        </div>
+        <div class="piece-controls" id="piece-controls" aria-label="Seleziona un pezzo con la tastiera"></div>
+        <div class="controls moves">
+          <button id="undo" type="button">Annulla spostamento</button>
+          <button id="clear" type="button">Rimetti nel vassoio</button>
+          <button id="verify" type="button" class="primary">Verifica figura</button>
+        </div>
+        <p id="feedback" role="status" class="feedback"></p>
+      </div>
+      <aside>
+        <section class="panel">
+          <h2>Progresso</h2>
+          <p id="result" class="result" role="status" hidden></p>
+          <ul id="scores"></ul>
+          <a id="again" href="/giochi/puzzle" hidden>Nuova stanza</a>
+        </section>
+        <section class="panel instructions">
+          <h2>Come si gioca</h2>
+          <p>Trascina i pezzi. L’orientamento è fisso. Vinci completando per primo tutti e tre i colori.</p>
+          <p>Con la tastiera seleziona un pezzo e usa i tasti freccia. Premi Maiusc per spostarlo più velocemente.</p>
+          <label class="magnet">Aggancio ai bordi <input id="magnet" type="checkbox" role="switch" checked></label>
+        </section>
+      </aside>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+</body>
+</html>
