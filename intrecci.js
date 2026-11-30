@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
 const LETTERS = 'ABCDEFGHIJ';
-const LAYOUTS = [
+const BANDS = [
   [[8, 0, 8]],
   [[8, 0, 9]],
   [[9, 0, 9]],
@@ -9,6 +9,14 @@ const LAYOUTS = [
   [[3, 0, 9], [6, 1, 7]],
   [[3, 0, 6], [3, 0, 8], [3, 0, 9]],
   [[2, 1, 7], [5, 0, 9], [2, 1, 7]]
+];
+const MASKS = [
+  ['#####', '#.#.#', '#####'],
+  ['####', '#..#', '####', '#..#', '####'],
+  ['..###', '.####', '####.', '###..', '##...'],
+  ['###..', '..#..', '..###', '....#', '..###'],
+  ['###..', '#....', '#####', '....#', '..###'],
+  ['.##..', '####.', '.###.', '.####', '..##.']
 ];
 const TURN_MS = 180_000;
 const PROOF_MS = 300_000;
@@ -23,41 +31,114 @@ function shuffle(items) {
   return items;
 }
 
+function bandLayout() {
+  const bands = BANDS[randomInt(BANDS.length)];
+  let top = 0;
+  const walks = bands.map(([count, left, span]) => {
+    const walk = rectangle(left, top, span, count);
+    top += count;
+    return walk;
+  });
+  return { walks, bridges: [] };
+}
+
+function rectangle(left, top, width, height) {
+  const walk = [];
+  for (let row = 0; row < height; row++) {
+    for (let step = 0; step < width; step++) {
+      const col = row % 2 ? width - step - 1 : step;
+      walk.push([left + col, top + row]);
+    }
+  }
+  return walk;
+}
+
+function ringLayout() {
+  const size = randomInt(2) ? 11 : 13;
+  const walks = [];
+  const bridges = [];
+  for (let left = 0; size - 2 * left >= 3; left += 2) {
+    const right = size - left - 1;
+    const walk = [];
+    for (let x = left; x < right; x++) walk.push([x, left]);
+    for (let y = left; y < right; y++) walk.push([right, y]);
+    for (let x = right; x > left; x--) walk.push([x, right]);
+    for (let y = right; y > left; y--) walk.push([left, y]);
+    const start = randomInt(walk.length);
+    walks.push([...walk.slice(start), ...walk.slice(0, start)]);
+    if (left > 0) {
+      const along = randomInt(left, right + 1);
+      const options = [[along, left - 1], [right + 1, along], [along, right + 1], [left - 1, along]];
+      bridges.push(options[randomInt(options.length)]);
+    }
+  }
+  return { walks, bridges };
+}
+
+function tileLayout(tiles) {
+  const width = randomInt(2) ? 2 : 3;
+  const height = MIN_LENGTH / width;
+  const minX = Math.min(...tiles.map(([x]) => x));
+  const minY = Math.min(...tiles.map(([, y]) => y));
+  return {
+    walks: tiles.map(([x, y]) => rectangle((x - minX) * width, (y - minY) * height, width, height)),
+    bridges: []
+  };
+}
+
+function maskLayout() {
+  const mask = MASKS[randomInt(MASKS.length)];
+  return tileLayout(mask.flatMap((row, y) => [...row].flatMap((cell, x) => cell === '#' ? [[x, y]] : [])));
+}
+
+function grownLayout() {
+  const tiles = [[2, 2]];
+  const occupied = new Set([12]);
+  const frontier = new Set();
+  const size = randomInt(10, 16);
+  while (tiles.length < size) {
+    const [x, y] = tiles.at(-1);
+    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (nx < 0 || nx >= 5 || ny < 0 || ny >= 5) continue;
+      const cell = ny * 5 + nx;
+      if (!occupied.has(cell)) frontier.add(cell);
+    }
+    const next = [...frontier][randomInt(frontier.size)];
+    frontier.delete(next);
+    occupied.add(next);
+    tiles.push([next % 5, Math.floor(next / 5)]);
+  }
+  return tileLayout(tiles);
+}
+
 function generateGrid() {
-  // Each band is [rows, first column, columns]. Its serpentine walk stays inside the shape.
-  const bands = LAYOUTS[randomInt(LAYOUTS.length)];
-  const columns = Math.max(...bands.map(([, left, span]) => left + span));
-  const rows = bands.reduce((sum, [count]) => sum + count, 0);
+  const generators = [bandLayout, ringLayout, maskLayout, grownLayout];
+  const { walks, bridges } = generators[randomInt(generators.length)]();
+  const coordinates = [...walks.flat(), ...bridges];
+  const columns = Math.max(...coordinates.map(([x]) => x)) + 1;
+  const rows = Math.max(...coordinates.map(([, y]) => y)) + 1;
   const transpose = randomInt(2) === 1;
   const [width, height] = transpose ? [rows, columns] : [columns, rows];
   const flipX = randomInt(2) === 1;
   const flipY = randomInt(2) === 1;
-  const blocked = new Set(Array.from({ length: width * height }, (_, cell) => cell));
+  const indexOf = ([col, row]) => {
+    const [x, y] = transpose ? [row, col] : [col, row];
+    return (flipY ? height - y - 1 : y) * width + (flipX ? width - x - 1 : x);
+  };
+  const playable = new Set(coordinates.map(indexOf));
+  const blocked = Array.from({ length: width * height }, (_, i) => i).filter(i => !playable.has(i));
   const paths = [];
-  let top = 0;
-  for (const [count, left, span] of bands) {
-    const walk = [];
-    for (let line = 0; line < count; line++) {
-      for (let step = 0; step < span; step++) {
-        const row = top + line;
-        const col = left + (line % 2 ? span - step - 1 : step);
-        const [x, y] = transpose ? [row, col] : [col, row];
-        const cell = (flipY ? height - y - 1 : y) * width + (flipX ? width - x - 1 : x);
-        walk.push(cell);
-        blocked.delete(cell);
-      }
-    }
-    top += count;
-
+  for (const walk of walks) {
     const lengths = Array(Math.floor(walk.length / MIN_LENGTH)).fill(MIN_LENGTH);
     for (let extra = walk.length % MIN_LENGTH; extra > 0; extra--) lengths[randomInt(lengths.length)]++;
     let start = 0;
     for (const length of lengths) {
-      paths.push(walk.slice(start, start + length));
+      paths.push(walk.slice(start, start + length).map(indexOf));
       start += length;
     }
   }
-  // Every silhouette has room for ten disjoint paths. Only their starting tiles are revealed.
+
+  // The disjoint paths stay private. Their endpoints provide solvable starting positions.
   const board = Array(width * height).fill(null);
   shuffle(paths);
   const reveal = randomInt(4);
@@ -66,7 +147,7 @@ function generateGrid() {
     board[paths[index][0]] = labels[index];
     if (index === 0 || randomInt(2)) board[paths[index].at(-1)] = labels[index];
   }
-  return { width, height, blocked: [...blocked], board };
+  return { width, height, blocked, board };
 }
 
 function roundFor(number, starter, used) {

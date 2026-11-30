@@ -156,7 +156,7 @@ function makeBoard() {
   height = rows;
   cells.length = 0;
   board.replaceChildren();
-  board.classList.toggle('wide', width === 9);
+  board.style.setProperty('--columns', width);
   for (let index = 0; index < width * height; index++) {
     const cell = document.createElement('button');
     cell.type = 'button';

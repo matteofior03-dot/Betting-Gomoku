@@ -16,8 +16,7 @@ h1 { font-size:clamp(3rem,8vw,5rem); line-height:.9; letter-spacing:-.04em; }
 .board-head { margin-bottom:9px; }
 #clock { background:#def0e7; color:#183f46; border-radius:5px; padding:4px 8px; font-weight:750; font-variant-numeric:tabular-nums; }
 #clock.low { background:#ffc6ac; color:#5c2818; }
-#board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:1px; border:1px solid #8eaaa3; border-radius:8px; overflow:hidden; background:#a1b9ad; }
-#board.wide { grid-template-columns:repeat(9,minmax(0,1fr)); }
+#board { display:grid; grid-template-columns:repeat(var(--columns,8),minmax(0,1fr)); gap:1px; border:1px solid #8eaaa3; border-radius:8px; overflow:hidden; background:#a1b9ad; }
 #board.shaped { border-color:transparent; background:transparent; }
 #board.drawing { touch-action:none; user-select:none; }
 .cell { position:relative; display:grid; place-items:center; min-width:0; padding:0; aspect-ratio:1; border:0; border-radius:0; background:#e8efe5; }
@@ -28,7 +27,7 @@ h1 { font-size:clamp(3rem,8vw,5rem); line-height:.9; letter-spacing:-.04em; }
 .cell.outside { visibility:hidden; }
 .cell.draft { box-shadow:inset 0 0 0 2px #737862; }
 .cell.conflict { box-shadow:inset 0 0 0 2px #994019; }
-.dot { display:grid; place-items:center; width:67%; max-width:42px; aspect-ratio:1; background:var(--token); color:#fff; border-radius:50%; border:2px solid #ffffff69; font-size:clamp(.62rem,2.5vw,1rem); font-weight:800; position:relative; box-shadow:0 2px 4px #27383033; }
+.dot { display:grid; place-items:center; width:78%; max-width:42px; aspect-ratio:1; background:var(--token); color:#fff; border-radius:50%; border:2px solid #ffffff69; font-size:clamp(.62rem,2.5vw,1rem); font-weight:800; position:relative; box-shadow:0 2px 4px #27383033; }
 .cell .dot { pointer-events:none; }
 .c-A { --token:#a43e48; } .c-B { --token:#a45420; } .c-C { --token:#766813; } .c-D { --token:#516c31; } .c-E { --token:#237054; }
 .c-F { --token:#186e78; } .c-G { --token:#2c5c99; } .c-H { --token:#624d9e; } .c-I { --token:#9c3f78; } .c-J { --token:#6f5041; }
