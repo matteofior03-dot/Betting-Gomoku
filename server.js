@@ -6,13 +6,15 @@ import * as bastioni from './bastioni.js';
 import * as intrecci from './intrecci.js';
 import * as equazioni from './equazioni.js';
 import * as atlante from './atlante.js';
+import * as riquadri from './riquadri.js';
 
 const roomRoutes = new Map([
   ['/api/rooms', controluce],
   ['/api/bastioni/rooms', bastioni],
   ['/api/intrecci/rooms', intrecci],
   ['/api/equazioni/rooms', equazioni],
-  ['/api/atlante/rooms', atlante]
+  ['/api/atlante/rooms', atlante],
+  ['/api/riquadri/rooms', riquadri]
 ]);
 
 const rooms = new Map();
@@ -37,6 +39,9 @@ const assets = new Map([
   ['/giochi/atlante', ['atlante.html', 'text/html; charset=utf-8']],
   ['/giochi/atlante/stile.css', ['atlante.css', 'text/css; charset=utf-8']],
   ['/giochi/atlante/app.js', ['atlante-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/riquadri', ['riquadri.html', 'text/html; charset=utf-8']],
+  ['/giochi/riquadri/stile.css', ['riquadri.css', 'text/css; charset=utf-8']],
+  ['/giochi/riquadri/app.js', ['riquadri-app.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
   ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));

@@ -39,3 +39,7 @@ h2 { font-size: 2rem; }
 .atlas span { width:43px; height:31px; border-radius:3px; background:linear-gradient(90deg,#d9e5a0 34%,#e6f5f0 34% 67%,#e39b81 67%); transform:rotate(-10deg); }
 .atlas span:nth-child(2) { background:linear-gradient(#eaf2ea 50%,#83b9c8 50%); transform:translateY(-7px); }
 .atlas span:nth-child(3) { background:linear-gradient(135deg,#f1c674 50%,#c7817f 50%); transform:rotate(10deg); }
+
+.rectangles { background:#594c36; }
+.rectangles span { display:block; width:58px; height:42px; border:3px solid #fae5a9; border-radius:5px; transform:translate(10px,-7px); }
+.rectangles span + span { width:46px; height:53px; border-color:#bedccd; transform:translate(-10px,9px); }

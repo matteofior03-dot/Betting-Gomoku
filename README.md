@@ -1,6 +1,6 @@
 # Sala Strategia
 
-Cinque giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
+Sei giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
 
 | Percorso | Gioco |
 | --- | --- |
@@ -10,6 +10,7 @@ Cinque giochi online per due persone, con stanze private e un tabellone condivis
 | `/giochi/intrecci` | Calamite colorate e dimostrazione dei percorsi |
 | `/giochi/equazioni` | Equazioni segrete con indizi colorati |
 | `/giochi/atlante` | Memoria visiva con bandiere, in duello o in solitaria |
+| `/giochi/riquadri` | Conteggio di rettangoli con una somma obiettivo |
 
 I vecchi inviti a Controluce con `/?stanza=CODICE` vengono reindirizzati alla nuova pagina con lo stesso codice.
 
@@ -72,9 +73,16 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 - Il catalogo comprende le 249 voci ISO 3166-1 e il Kosovo. Le immagini SVG provengono da [flag-icons](https://github.com/lipis/flag-icons), distribuito con licenza MIT come dipendenza npm. Render le serve dal sito durante il gioco.
 - Dopo tre round vince chi ha accumulato più punti. A parità la partita si chiude in pareggio. In allenamento si ottiene un punteggio da zero a quindici.
 
+## Regole di Somma a riquadri
+
+- Conta tutti i rettangoli allineati alla griglia che raggiungono la somma obiettivo. Includi quadrati, strisce e singole caselle. Una casella vuota vale zero. Le sovrapposizioni fra rettangoli sono ammesse. Ogni coppia di confini si conta una sola volta.
+- Ogni griglia dura cinque minuti. La prenotazione riserva la risposta a un giocatore per un massimo di dieci secondi, entro la scadenza del round. Risposte errate o mancanti escludono quel giocatore per il round. Il primo totale esatto vale un punto.
+- La revisione mostra i rettangoli validi uno per volta. La griglia successiva parte dopo 20 secondi, o prima se entrambi sono pronti. I segni che ciascuno traccia durante la partita sono privati.
+- Vince il primo a tre punti. Dopo cinque round, se nessuno ha tre punti, vince il punteggio più alto e un punteggio pari dà pareggio.
+
 ## Aggiornare un servizio Render esistente
 
-Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 29 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 33 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 
