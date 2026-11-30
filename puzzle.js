@@ -135,6 +135,6 @@ export function play(room, seat, action) {
   const angles = action.angles === undefined ? pieces.map(() => 0) : action.angles;
   const result = inspectFigure(pieces, action.positions, angles);
   if (result.error) return result.error;
-  match.solved[seat][action.index] = { positions: action.positions, angles, axis: result.axis };
+  match.solved[seat][action.index] = { positions: action.positions, angles, axis: result.axis, axisLine: result.axisLine };
   if (match.solved[seat].every(Boolean)) match.winner = seat;
 }

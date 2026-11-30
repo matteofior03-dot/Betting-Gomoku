@@ -1,4 +1,5 @@
 export const TABLE = { width: 720, height: 412, trayHeight: 260 };
+export const MAX_AXIS_TILT = 6;
 
 const EPS = 1e-7;
 const JOIN_TOLERANCE = .85;
@@ -26,12 +27,16 @@ export function validAngles(angles, count) {
     angles.every(angle => Number.isFinite(angle) && angle >= 0 && angle < 360);
 }
 
-export function rotatePiece(piece, angle) {
-  if (!angle) return piece;
+function rotation(angle) {
   const radians = angle * Math.PI / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
-  const rotated = piece.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
+  return ([x, y]) => [x * cos - y * sin, x * sin + y * cos];
+}
+
+export function rotatePiece(piece, angle) {
+  if (!angle) return piece;
+  const rotated = piece.map(rotation(angle));
   const [left, top] = bounds(rotated);
   return translate(rotated, [-left, -top]);
 }
@@ -131,6 +136,44 @@ function uncovered(length, intervals, tolerance) {
   return gaps;
 }
 
+function symmetryAt(boundary, vertices, tilt) {
+  const project = rotation(-tilt);
+  const [left, top, right, bottom] = bounds(vertices.map(project));
+  const axis = (left + right) / 2;
+  const outline = boundary.map(edge => edge.map(project));
+  const mirror = ([x, y]) => [2 * axis - x, y];
+  const symmetric = outline.every(edge => {
+    const reflected = segment(edge.map(mirror));
+    const coverage = outline.map(other => coveringInterval(reflected, other, JOIN_TOLERANCE)).filter(Boolean);
+    return uncovered(reflected.length, coverage, JOIN_TOLERANCE).length === 0;
+  });
+  if (symmetric) {
+    return { axis, axisLine: [[axis, top - 24], [axis, bottom + 24]].map(rotation(tilt)) };
+  }
+}
+
+function findSymmetry(boundary, vertices) {
+  const vertical = symmetryAt(boundary, vertices, 0);
+  if (vertical) return vertical;
+
+  // Reflected edges have opposite slopes in the figure's own reference frame.
+  const headings = boundary.map(heading);
+  const candidates = new Set();
+  for (const [i, first] of headings.entries()) {
+    for (let j = i; j < headings.length; j++) {
+      const mean = (first + headings[j]) / 2;
+      const tilt = mean - Math.round(mean / 90) * 90;
+      if (Math.abs(tilt) <= MAX_AXIS_TILT + EPS) candidates.add(tilt);
+    }
+  }
+  // Slightly imperfect joins can move the best axis away from any exact edge pair.
+  for (let tilt = -MAX_AXIS_TILT; tilt <= MAX_AXIS_TILT; tilt += .25) candidates.add(tilt);
+  for (const tilt of [...candidates].sort((a, b) => Math.abs(a) - Math.abs(b))) {
+    const result = tilt !== 0 && symmetryAt(boundary, vertices, tilt);
+    if (result) return result;
+  }
+}
+
 export function inspectFigure(pieces, positions, angles = pieces.map(() => 0)) {
   if (!validAngles(angles, pieces.length)) return { error: 'Rotazione non valida.' };
   const oriented = pieces.map((piece, i) => rotatePiece(piece, angles[i]));
@@ -167,14 +210,7 @@ export function inspectFigure(pieces, positions, angles = pieces.map(() => 0)) {
   for (const index of connected) for (const other of connections[index]) connected.add(other);
   if (connected.size !== pieces.length) return { error: 'Unisci tutti i pezzi lungo un bordo.' };
 
-  const [left, , right] = bounds(polygons.flat());
-  const mirror = ([x, y]) => [left + right - x, y];
-  if (boundary.some(edge => {
-    const reflected = segment(edge.map(mirror));
-    const coverage = boundary.map(other => coveringInterval(reflected, other, JOIN_TOLERANCE)).filter(Boolean);
-    return uncovered(reflected.length, coverage, JOIN_TOLERANCE).length;
-  })) return { error: 'La figura non è ancora speculare.' };
-  return { axis: (left + right) / 2 };
+  return findSymmetry(boundary, polygons.flat()) ?? { error: 'La figura non è ancora speculare.' };
 }
 
 function heading([[x, y], [u, v]]) {

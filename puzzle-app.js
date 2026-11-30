@@ -1,5 +1,5 @@
 import {
-  TABLE, bounds, centeredPosition, contains, inspectFigure, normalizeAngle,
+  TABLE, MAX_AXIS_TILT, bounds, centeredPosition, contains, inspectFigure, normalizeAngle,
   rotatePiece, snapPose, translate, validAngles
 } from './geometria.js';
 
@@ -13,6 +13,7 @@ const palette = {
   ambra: ['#efb667', '#ffe2ae']
 };
 const canvas = $('table');
+$('axis-tolerance').textContent = `La figura può essere inclinata fino a ${MAX_AXIS_TILT}° rispetto alla verticale.`;
 const context = canvas.getContext('2d');
 const boardHeight = TABLE.height + TABLE.trayHeight;
 const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -359,14 +360,19 @@ function draw() {
   if (solved && performance.now() < axisUntil) {
     const polygons = pieces.flatMap((_, i) => translate(orientedPiece(i), solved.positions[i]));
     const [, top, , bottom] = bounds(polygons);
+    const [start, end] = solved.axisLine ?? [[solved.axis, top - 24], [solved.axis, bottom + 24]];
+    context.save();
     context.beginPath();
-    context.moveTo(solved.axis, Math.max(0, top - 24));
-    context.lineTo(solved.axis, Math.min(TABLE.height, bottom + 24));
+    context.rect(0, 0, TABLE.width, TABLE.height);
+    context.clip();
+    context.beginPath();
+    context.moveTo(...start);
+    context.lineTo(...end);
     context.strokeStyle = '#fff0ca';
     context.lineWidth = 2;
     context.setLineDash([5, 4]);
     context.stroke();
-    context.setLineDash([]);
+    context.restore();
   }
 }
 
