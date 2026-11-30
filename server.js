@@ -4,11 +4,13 @@ import { createServer } from 'node:http';
 import * as controluce from './game.js';
 import * as bastioni from './bastioni.js';
 import * as intrecci from './intrecci.js';
+import * as equazioni from './equazioni.js';
 
 const roomRoutes = new Map([
   ['/api/rooms', controluce],
   ['/api/bastioni/rooms', bastioni],
-  ['/api/intrecci/rooms', intrecci]
+  ['/api/intrecci/rooms', intrecci],
+  ['/api/equazioni/rooms', equazioni]
 ]);
 
 const rooms = new Map();
@@ -27,6 +29,9 @@ const assets = new Map([
   ['/giochi/intrecci', ['intrecci.html', 'text/html; charset=utf-8']],
   ['/giochi/intrecci/stile.css', ['intrecci.css', 'text/css; charset=utf-8']],
   ['/giochi/intrecci/app.js', ['intrecci-app.js', 'application/javascript; charset=utf-8']],
+  ['/giochi/equazioni', ['equazioni.html', 'text/html; charset=utf-8']],
+  ['/giochi/equazioni/stile.css', ['equazioni.css', 'text/css; charset=utf-8']],
+  ['/giochi/equazioni/app.js', ['equazioni-app.js', 'application/javascript; charset=utf-8']],
   ['/style.css', ['controluce.css', 'text/css; charset=utf-8']],
   ['/app.js', ['controluce-app.js', 'application/javascript; charset=utf-8']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));

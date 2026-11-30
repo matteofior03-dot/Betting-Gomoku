@@ -1,6 +1,6 @@
 # Sala Strategia
 
-Tre giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
+Quattro giochi online per due persone, con stanze private e un tabellone condiviso. La pagina iniziale permette di scegliere il gioco.
 
 | Percorso | Gioco |
 | --- | --- |
@@ -8,6 +8,7 @@ Tre giochi online per due persone, con stanze private e un tabellone condiviso. 
 | `/giochi/controluce` | Aste segrete e cinque pedine in fila |
 | `/giochi/bastioni` | Duello con carte movimento ordinate in segreto |
 | `/giochi/intrecci` | Calamite colorate e dimostrazione dei percorsi |
+| `/giochi/equazioni` | Equazioni segrete con indizi colorati |
 
 I vecchi inviti a Controluce con `/?stanza=CODICE` vengono reindirizzati alla nuova pagina con lo stesso codice.
 
@@ -51,15 +52,21 @@ Il server usa la porta indicata da Render in `PORT` e tiene le stanze in memoria
 
 ## Regole di Intrecci
 
-- La sagoma cambia a ogni round. Ci sono quadrati, rettangoli e griglie a L, a T, a gradini o con angoli rientranti, anche ruotate o specchiate. Alcuni tabelloni partono vuoti, altri con coppie o pedine singole già posizionate. I piazzamenti iniziali derivano da percorsi validi, che restano nascosti.
-- Ci sono dieci coppie da A a J. L’apertura è sorteggiata e richiede una sola pedina. Da quel momento si piazzano due pedine di lettere diverse per turno. Chi non conferma entro tre minuti perde il round.
+- La sagoma cambia a ogni round. Ci sono forme compatte, fasce diagonali, corridoi, anelli concentrici con passaggi e sagome irregolari generate a ogni partita. Le sagome possono anche essere ruotate o specchiate. Alcuni tabelloni partono vuoti, altri con coppie o pedine singole già posizionate. I piazzamenti iniziali derivano da percorsi validi, che restano nascosti.
+- La scorta condivisa parte sempre con dieci coppie da A a J. L’apertura è sorteggiata e richiede una sola pedina. Da quel momento si piazzano due pedine per turno, anche della stessa lettera. Sulla griglia ci possono essere al massimo due pedine per lettera, comprese quelle iniziali. Le pedine iniziali non consumano la scorta. Chi non conferma entro tre minuti perde il round.
 - Prima di piazzare puoi dichiarare l’impossibilità subito dopo un turno avversario. Il rivale ha cinque minuti per dimostrare tutti i collegamenti. Se finiscono i piazzamenti disponibili, la prova tocca a chi ha giocato per ultimo.
 - Ogni lettera presente deve avere un percorso comune ai suoi due estremi, con almeno quattro caselle intermedie per un totale di almeno sei. I passi sono orizzontali o verticali e restano dentro la sagoma. Nessuna casella può essere riutilizzata. Per una pedina singola, la casella finale del percorso diventa la seconda pedina.
-- Una prova valida assegna il punto a chi l’ha presentata. Se scade il tempo, il punto va al rivale. Chi perde sceglie chi apre il prossimo round. Vince chi raggiunge tre punti in un massimo di cinque round.
+- Puoi disegnare liberamente una bozza dentro la sagoma. Il server controlla la prova all’invio e puoi correggerla entro la scadenza. Una prova valida assegna il punto a chi l’ha presentata. Se scade il tempo o ti arrendi, il punto va al rivale. Chi perde sceglie chi apre il prossimo round. Vince chi raggiunge tre punti in un massimo di cinque round.
+
+## Regole di Equazioni in codice
+
+- Ogni nuova partita assegna a entrambi 9, 10 o 11 caselle. Avete cinque minuti per creare un’equazione corretta. I simboli ammessi sono 0–9, +, −, ×, ÷, = e ^. Serve un solo uguale, gli zeri iniziali e i segni consecutivi sono vietati, e dopo ^ si usa una sola cifra. Si applica la precedenza delle operazioni con divisioni esatte.
+- Ogni tentativo dura al massimo cinque minuti e richiede solo il numero giusto di caselle e simboli ammessi. L’invio resta privato fino alla chiusura del turno. Il verde ha la precedenza sul giallo quando si contano i simboli ripetuti. Chi non invia un tentativo non riceve indizi.
+- Chi indovina per primo vince. Due risposte esatte nello stesso turno producono un pareggio. Se manca una sola equazione iniziale alla scadenza, perde chi non l’ha inviata. Se mancano entrambe, è pareggio. Per ricominciare serve la conferma di entrambi.
 
 ## Aggiornare un servizio Render esistente
 
-Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 21 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
+Estrai `sala-strategia-github.zip` in una nuova cartella. Su GitHub, vai alla radice del repository, apri **Add file → Upload files** e carica tutti i 25 file estratti. Fai il commit sul branch già collegato a Render. Verifica alla radice la presenza di `server.js`, `bastioni-carte.js`, `controluce.html` e `sala.html`. Una cartella `public` di una versione precedente può restare nel repository. Se il deploy automatico è attivo partirà al commit. In alternativa, dal servizio seleziona **Manual Deploy → Deploy latest commit**. Il servizio conserva il suo indirizzo.
 
 ## Struttura
 
